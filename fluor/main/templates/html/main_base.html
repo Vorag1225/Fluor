@@ -328,6 +328,107 @@
         }
 
         {% endblock %}
+
+        @media (max-width: 768px) {
+            .page-main { padding: 20px 14px; }
+            .navbar__list {
+                justify-content: center;
+                flex-wrap: nowrap;
+                overflow-x: visible;
+                gap: 2px;
+                min-height: 52px;
+                padding: 0 10px;
+                width: 100%;
+            }
+            .navbar__item { flex: 0 0 auto; }
+            .navbar__item a { padding: 10px 12px; font-size: 14px; white-space: nowrap; }
+            .feed-wrapper, .post-wrapper, .profile-wrapper { max-width: 100%; }
+            .card { padding: 24px 20px; border-radius: 12px; }
+            .post-card { overflow-wrap: anywhere; }
+            .post-footer { gap: 12px; }
+            .post-date { font-size: 12px; }
+            .vote-pill { min-height: 38px; padding: 5px 11px; gap: 9px; }
+            .vote-btn { min-width: 28px; min-height: 28px; touch-action: manipulation; }
+            .vote-btn svg { width: 18px; height: 18px; }
+            .modal-content { width: calc(100% - 32px); max-width: 420px; padding: 28px 20px 22px; }
+            .modal-buttons { flex-wrap: wrap; }
+            .modal-buttons .btn { flex: 1 1 120px; min-height: 44px; }
+            .create-post-form textarea { max-width: 100%; }
+            .page-profile .profile-head { align-items: center; }
+        }
+
+        @media (max-width: 480px) {
+            .page-main { padding: 14px 10px; }
+            .card { padding: 20px 16px; }
+            .post-footer { align-items: center; }
+            .post-footer > a { font-size: 13px !important; }
+            .page-profile .avatar { width: 64px; height: 64px; }
+            .modal-content h3 { font-size: 19px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .modal-overlay, .modal-content, .vote-btn, .post-card--new {
+                transition: none !important;
+                animation: none !important;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .navbar {
+                width: 100%;
+                overflow: visible;
+            }
+
+            .navbar__list {
+                display: flex;
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: center;
+                align-items: center;
+                width: 100%;
+                max-width: 100%;
+                min-height: 0;
+                height: auto;
+                margin: 0 auto;
+                padding: 6px 8px;
+                gap: 2px 4px;
+                overflow: visible;
+            }
+
+            .navbar__item {
+                flex: 0 1 auto;
+                min-width: 0;
+                margin: 0;
+            }
+
+            .navbar__item a {
+                display: block;
+                padding: 8px 7px;
+                font-size: 13px;
+                line-height: 1.25;
+                text-align: center;
+                white-space: normal;
+                overflow-wrap: anywhere;
+            }
+
+            .page-create-post .feed-title,
+            .page-create-post .form-group label {
+                text-align: left;
+            }
+        }
+
+        @media (max-width: 420px) {
+            .navbar__list {
+                padding: 5px 6px;
+                column-gap: 2px;
+                row-gap: 1px;
+            }
+
+            .navbar__item a {
+                padding: 7px 5px;
+                font-size: 12px;
+            }
+        }
     </style>
 </head>
 <body class="{% block body_class %}{% endblock %}">
@@ -375,6 +476,18 @@
             <h3 style="color: #e74c3c;">Ошибка</h3>
             <p id="error-message-text">Что-то пошло не так...</p>
             <button class="btn" onclick="closeModal('error-modal')" style="width: 100px; margin: 0 auto;">ОК</button>
+        </div>
+    </div>
+
+    <div id="vote-confirm-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="vote-confirm-title" aria-describedby="vote-confirm-text">
+        <div class="modal-content">
+            <button type="button" class="modal-close" id="vote-confirm-close" aria-label="Закрыть">&times;</button>
+            <h3 id="vote-confirm-title">Подтвердите действие</h3>
+            <p id="vote-confirm-text">Вы действительно хотите изменить голос?</p>
+            <div class="modal-buttons">
+                <button type="button" class="btn" id="vote-confirm-cancel" style="background-color: #6c757d;">Отмена</button>
+                <button type="button" class="btn" id="vote-confirm-accept">Подтвердить</button>
+            </div>
         </div>
     </div>
 
@@ -426,24 +539,49 @@
             document.getElementById(id).classList.remove('active');
         }
 
-        document.addEventListener('click', async (e) => {
-            const btn = e.target.closest('.vote-btn');
-            if (!btn) return;
+        const voteConfirmModal = document.getElementById('vote-confirm-modal');
+        const voteConfirmText = document.getElementById('vote-confirm-text');
+        const voteConfirmAccept = document.getElementById('vote-confirm-accept');
+        const voteConfirmCancel = document.getElementById('vote-confirm-cancel');
+        const voteConfirmClose = document.getElementById('vote-confirm-close');
+        const mobileVoteConfirmation = window.matchMedia('(max-width: 768px)').matches
+            && (document.body.classList.contains('page-feed')
+                || document.body.classList.contains('page-profile'));
+        let pendingVoteButton = null;
 
-            e.preventDefault();
+        function hideVoteConfirmation() {
+            voteConfirmModal.classList.remove('active');
+            pendingVoteButton = null;
+        }
 
-            if (!isAuthenticated) {
-                showModal('auth-modal');
-                return;
+        function showVoteConfirmation(button) {
+            const pill = button.closest('.vote-pill');
+            const selectedValue = parseInt(button.dataset.value, 10);
+            const currentVote = pill.querySelector('.vote-up.active') ? 1
+                : (pill.querySelector('.vote-down.active') ? -1 : 0);
+
+            if (currentVote === selectedValue) {
+                voteConfirmText.textContent = 'Удалить ваш голос за эту публикацию?';
+            } else if (currentVote !== 0) {
+                voteConfirmText.textContent = 'Изменить ваш голос на противоположный?';
+            } else {
+                voteConfirmText.textContent = selectedValue === 1
+                    ? 'Добавить положительный голос за эту публикацию?'
+                    : 'Добавить отрицательный голос за эту публикацию?';
             }
 
-            const votePill = btn.closest('.vote-pill');
-            if (votePill.classList.contains('loading')) return;
+            pendingVoteButton = button;
+            voteConfirmModal.classList.add('active');
+            voteConfirmAccept.focus();
+        }
+
+        async function sendVote(button) {
+            const votePill = button.closest('.vote-pill');
+            if (!votePill || votePill.classList.contains('loading')) return;
 
             votePill.classList.add('loading');
-
             const postId = votePill.dataset.postId;
-            const value = parseInt(btn.dataset.value);
+            const value = parseInt(button.dataset.value, 10);
 
             try {
                 const response = await fetch(`/api/posts/${postId}/vote/`, {
@@ -467,22 +605,59 @@
 
                 const upBtn = votePill.querySelector('.vote-up');
                 const downBtn = votePill.querySelector('.vote-down');
-
                 upBtn.classList.remove('active');
                 downBtn.classList.remove('active');
 
-                const currentVote = parseInt(data.value);
+                const currentVote = parseInt(data.value, 10);
                 if (currentVote === 1) {
                     upBtn.classList.add('active');
                 } else if (currentVote === -1) {
                     downBtn.classList.add('active');
                 }
-
             } catch (err) {
                 document.getElementById('error-message-text').innerText = 'Ошибка сети. Проверьте подключение.';
                 showModal('error-modal');
             } finally {
                 votePill.classList.remove('loading');
+            }
+        }
+
+        document.addEventListener('click', (e) => {
+            const btn = e.target.closest('.vote-btn');
+            if (!btn) return;
+
+            e.preventDefault();
+
+            if (!isAuthenticated) {
+                showModal('auth-modal');
+                return;
+            }
+
+            const votePill = btn.closest('.vote-pill');
+            if (!votePill || votePill.classList.contains('loading')) return;
+
+            if (mobileVoteConfirmation) {
+                showVoteConfirmation(btn);
+                return;
+            }
+
+            sendVote(btn);
+        });
+
+        voteConfirmAccept.addEventListener('click', async () => {
+            const button = pendingVoteButton;
+            hideVoteConfirmation();
+            if (button) await sendVote(button);
+        });
+
+        voteConfirmCancel.addEventListener('click', hideVoteConfirmation);
+        voteConfirmClose.addEventListener('click', hideVoteConfirmation);
+        voteConfirmModal.addEventListener('click', (e) => {
+            if (e.target === voteConfirmModal) hideVoteConfirmation();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && voteConfirmModal.classList.contains('active')) {
+                hideVoteConfirmation();
             }
         });
 
