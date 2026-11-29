@@ -25,6 +25,7 @@ urlpatterns = [
     path('login/', LoginUser.as_view(), name='login'),
     path('logout/',logout_user,name='logout'),
     path('users/<int:id>',profile_view, name = 'profile'),
+    path('edit/profile',edit_profile,name = 'edit_profile'),
     path('posts/create/', create_post_view, name='create_post'),    # Создание поста
     path('posts/<int:id>/', post_view, name='post'),    # Маршрут для поста
     path('api/posts/<int:post_id>/vote/', vote_api, name='vote_api'),

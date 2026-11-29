@@ -1,7 +1,7 @@
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import *
 from django import forms
-from .models import Post, Comment
+from .models import Post, Comment,Profile
 
 
 class RegistrationForm(UserCreationForm):
@@ -33,3 +33,20 @@ class CommentForm(forms.ModelForm):
     class Meta:
         model = Comment
         fields = ('text',)
+
+class ProfileForm(forms.ModelForm):
+    class Meta:
+        model = Profile
+        fields = ['description', 'icon']
+
+        widgets = {
+            'description': forms.Textarea(attrs={
+                'placeholder': 'Расскажите о себе...',
+                'rows': 4,
+            }),
+        }
+
+        labels = {
+            'description': 'О себе',
+            'icon': 'Аватар',
+        }
