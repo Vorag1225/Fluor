@@ -1,8 +1,67 @@
 from django.contrib.auth.models import User
 from django.contrib.auth.forms import *
+from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import UploadedFile
 from django import forms
+from pathlib import Path
 from .models import Post, Comment,Profile
 
+MAX_AVATAR_SIZE = 10 * 1024 * 1024
+MAX_AVATAR_DIMENSION = 4096
+MIN_AVATAR_DIMENSION = 64
+
+ALLOWED_FORMATS = {'JPEG', 'PNG', 'WEBP'}
+ALLOWED_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp'}
+
+
+class ProfileForm(forms.ModelForm):
+    class Meta:
+        model = Profile
+        fields = ['description', 'icon']
+
+        widgets = {
+            'description': forms.Textarea(attrs={
+                'placeholder': 'Расскажите о себе...',
+                'rows': 4,
+            }),
+            'icon': forms.ClearableFileInput(attrs={
+                'accept': '.jpg,.jpeg,.png,.webp',
+            }),
+        }
+
+        labels = {
+            'description': 'О себе',
+            'icon': 'Аватар',
+        }
+
+    def clean_icon(self):
+        icon = self.cleaned_data.get('icon')
+        if not isinstance(icon, UploadedFile):
+            return icon
+        if icon.size > MAX_AVATAR_SIZE:
+            raise ValidationError(
+                f'Размер аватара не должен превышать {MAX_AVATAR_SIZE // 1024 // 1024} МБ.'
+            )
+        extension = Path(icon.name).suffix.lower()
+        if extension not in ALLOWED_EXTENSIONS:
+            raise ValidationError(
+                'Разрешены только JPG, JPEG, PNG и WEBP.'
+            )
+        image = icon.image
+        if image.format not in ALLOWED_FORMATS:
+            raise ValidationError(
+                'Недопустимый формат изображения.'
+            )
+        if (image.width > MAX_AVATAR_DIMENSION or image.height > MAX_AVATAR_DIMENSION):
+            raise ValidationError(
+                f'Разрешение аватара не должно превышать {MAX_AVATAR_DIMENSION} × {MAX_AVATAR_DIMENSION} пикселей.'
+            )
+        if (image.width < MIN_AVATAR_DIMENSION or image.height < MIN_AVATAR_DIMENSION):
+            raise ValidationError(
+                f'Разрешение аватара не должно быть меньше {MIN_AVATAR_DIMENSION} × {MIN_AVATAR_DIMENSION} пикселей.'
+            )
+
+        return icon
 
 class RegistrationForm(UserCreationForm):
     username = forms.CharField(label='Логин', widget=forms.TextInput(attrs={'class': 'form-input'}))
@@ -34,19 +93,3 @@ class CommentForm(forms.ModelForm):
         model = Comment
         fields = ('text',)
 
-class ProfileForm(forms.ModelForm):
-    class Meta:
-        model = Profile
-        fields = ['description', 'icon']
-
-        widgets = {
-            'description': forms.Textarea(attrs={
-                'placeholder': 'Расскажите о себе...',
-                'rows': 4,
-            }),
-        }
-
-        labels = {
-            'description': 'О себе',
-            'icon': 'Аватар',
-        }
