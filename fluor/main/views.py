@@ -76,14 +76,19 @@ def post_view(request, id):
 @login_required
 def create_post_view(request):
     if request.method == 'POST':
-        form = PostForm(request.POST)
+        form = PostForm(request.POST, user=request.user)
         if form.is_valid():
             post = form.save(commit=False)
             post.author = request.user              # Автор берётся из сессии, а не из формы
             post.save()
             return redirect('post', id=post.id)
     else:
-        form = PostForm()
+        # /posts/create/?community=<id> — заранее выбирает сообщество (кнопка на странице сообщества)
+        initial = {}
+        community_id = request.GET.get('community')
+        if community_id and community_id.isdigit():
+            initial['community'] = int(community_id)
+        form = PostForm(user=request.user, initial=initial)
 
     return render(request, 'html/create_post.html', {'form': form})
 
@@ -153,6 +158,96 @@ def user_posts_api(request, id):
         "has_more": page['has_more'],
         "next_cursor": page['next_cursor'],
     })
+
+
+def communities_view(request):
+    """Список всех сообществ."""
+    communities = list(get_communities_queryset().order_by('-members_count', 'name'))
+    joined_ids = set()
+    if request.user.is_authenticated:
+        joined_ids = set(
+            CommunityMember.objects.filter(user=request.user).values_list('community_id', flat=True)
+        )
+    return render(request, 'html/communities.html', {
+        'communities': communities,
+        'joined_ids': joined_ids,
+    })
+
+
+@login_required
+def create_community_view(request):
+    if request.method == 'POST':
+        form = CommunityForm(request.POST)
+        if form.is_valid():
+            community = create_community(
+                user=request.user,
+                name=form.cleaned_data['name'],
+                description=form.cleaned_data['description'],
+            )
+            return redirect('community', id=community.id)
+    else:
+        form = CommunityForm()
+
+    return render(request, 'html/create_community.html', {'form': form})
+
+
+def community_view(request, id):
+    """Страница сообщества: описание + первая порция его постов."""
+    community = get_object_or_404(get_communities_queryset(), id=id)
+    is_member = (
+        request.user.is_authenticated
+        and CommunityMember.objects.filter(community=community, user=request.user).exists()
+    )
+    page = get_feed_page(
+        request.user,
+        queryset=Post.objects.get_user_vote(request.user).filter(community=community),
+    )
+    context = {
+        'community': community,
+        'is_member': is_member,
+        'posts': page['posts'],
+        'has_more': page['has_more'],
+        'next_cursor': page['next_cursor'],
+    }
+    return render(request, 'html/community.html', context)
+
+
+@require_GET
+def community_posts_api(request, id):
+    """GET /api/communities/<id>/posts/?cursor=<next_cursor>&limit=<n> — следующая порция постов сообщества."""
+    if not Community.objects.filter(id=id).exists():
+        return JsonResponse({"error": "Сообщество не найдено"}, status=404)
+    try:
+        page = get_feed_page(
+            request.user,
+            cursor=request.GET.get('cursor') or None,
+            limit=get_page_size(request.GET.get('limit')),
+            queryset=Post.objects.get_user_vote(request.user).filter(community_id=id),
+        )
+    except (InvalidCursor, ValueError) as e:
+        return JsonResponse({"error": str(e)}, status=400)
+
+    return JsonResponse({
+        "posts": [serialize_post(p) for p in page['posts']],
+        "has_more": page['has_more'],
+        "next_cursor": page['next_cursor'],
+    })
+
+
+@login_required
+@require_POST
+def join_community_view(request, id):
+    community = get_object_or_404(Community, id=id)
+    CommunityMember.objects.get_or_create(community=community, user=request.user)
+    return redirect('community', id=community.id)
+
+
+@login_required
+@require_POST
+def leave_community_view(request, id):
+    community = get_object_or_404(Community, id=id)
+    CommunityMember.objects.filter(community=community, user=request.user).delete()
+    return redirect('community', id=community.id)
 
 
 def error_404_view(request, exception):
