@@ -16,10 +16,6 @@ class Profile(models.Model):
         return reverse('profile', kwargs={'id': self.user.id})
 
 class PostManager(models.Manager):
-    def get_queryset(self):
-        return super().get_queryset().annotate(
-            comments_count = models.Count('comments',distinct=True)
-        )
     def get_user_vote(self,user):
         if not user.is_authenticated:
             return self.get_queryset().annotate(
@@ -48,6 +44,7 @@ class Post(models.Model):
     text = models.TextField()                               # Текст поста
     created_at = models.DateTimeField(auto_now_add=True)    # Когда был создан пост
     score = models.IntegerField(default=0)                  # Рейтинг
+    comments_count = models.IntegerField(default=0)         # Кол-во комментариев
     objects = PostManager()
 
     def __str__(self):
