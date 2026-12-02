@@ -9,9 +9,10 @@ class PostAdmin(admin.ModelAdmin):
 
 @admin.register(Post)
 class PostAdmin(admin.ModelAdmin):
-    list_display = ['title', 'author', 'created_at']
+    list_display = ['title', 'author','score', 'created_at']
     list_filter = ['created_at']
     search_fields = ['title', 'text', 'author__username', 'author__first_name']
+    readonly_fields = ['score', 'created_at']
 
 @admin.register(Comment)
 class CommentAdmin(admin.ModelAdmin):
