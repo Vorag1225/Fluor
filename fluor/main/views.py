@@ -145,11 +145,7 @@ def vote_api(request,post_id):
             status=404
         )
     try:
-        result = post_vote(
-            post_id=post_id,
-            user=request.user,
-            value=value
-        )
+        result = post_vote(user=request.user, post_id=post_id, sel_value=value)
     except Exception as e:
         return JsonResponse(
             {"error": str(e)},

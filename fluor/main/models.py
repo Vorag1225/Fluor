@@ -17,15 +17,7 @@ class Profile(models.Model):
 
 class PostManager(models.Manager):
     def get_queryset(self):
-        vote_sum = (
-            VotePost.objects.filter(post_id=models.OuterRef('pk')).values('post_id').annotate(total=models.Sum('value'))
-            .values('total')
-        )
         return super().get_queryset().annotate(
-            score=Coalesce(
-                models.Subquery(vote_sum),
-                models.Value(0),
-            ),
             comments_count = models.Count('comments',distinct=True)
         )
     def get_user_vote(self,user):
@@ -55,7 +47,7 @@ class Post(models.Model):
     title = models.CharField(max_length=200)                # Заголовок поста
     text = models.TextField()                               # Текст поста
     created_at = models.DateTimeField(auto_now_add=True)    # Когда был создан пост
-
+    score = models.IntegerField(default=0)                  # Рейтинг
     objects = PostManager()
 
     def __str__(self):
