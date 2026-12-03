@@ -3,6 +3,20 @@
 {% block title %}Лента{% endblock %}
 {% block body_class %}page-feed{% endblock %}
 
+{% block extra_css %}
+{{ block.super }}
+
+        .author-with-avatar { display: inline-flex; align-items: center; gap: 8px; }
+        .author-avatar {
+            width: 30px; height: 30px; flex: 0 0 30px;
+            border-radius: 50%; object-fit: cover;
+            background: #4a90e2; color: #fff;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 12px; font-weight: 700; text-transform: uppercase;
+        }
+
+{% endblock %}
+
 {% block content %}
 <div class="feed-wrapper">
     <h1 class="feed-title">Поток</h1>
@@ -15,7 +29,14 @@
 
             <p class="post-meta">
                 <span class="author-label">Автор:</span>
-                <a href="{% url 'profile' post.author.id %}">{{ post.author.first_name }}</a>
+                <a class="author-with-avatar" href="{% url 'profile' post.author.id %}">
+                    {% if post.author.profile.icon %}
+                        <img class="author-avatar" src="{{ post.author.profile.icon.url }}" alt="Аватар {{ post.author.first_name }}">
+                    {% else %}
+                        <span class="author-avatar">{{ post.author.first_name|first|upper }}</span>
+                    {% endif %}
+                    {{ post.author.first_name }}
+                </a>
             </p>
 
             <p class="post-text">{{ post.text }}</p>
