@@ -4,6 +4,7 @@ from django.urls import reverse
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth import login, logout
 from django.contrib.auth.views import LoginView
+from django.db.models import Q
 from django.views.generic.edit import CreateView
 from django.views.decorators.http import require_POST, require_GET
 from django.contrib.auth.models import User
@@ -48,7 +49,18 @@ def feed_api(request):
 
 def post_view(request, id):
     post = get_object_or_404(Post.objects.get_user_vote(request.user), id=id)
-    comments = Comment.objects.filter(post=post).order_by('created_at')
+    context = {'post' : post}
+    query_comment = request.GET.get('comment')
+    if query_comment:
+        try:
+            comment = Comment.objects.filter(post_id=id).get(id=query_comment)
+            if comment:
+                context['query_comment'] = comment
+                comments = Comment.objects.filter(~Q(id=query_comment),post=post,).order_by('-created_at')
+        except:
+            comments = Comment.objects.filter(post=post).order_by('created_at')
+    else:
+        comments = Comment.objects.filter(post=post).order_by('created_at')
 
     if request.method == 'POST':
         # Комментировать могут только авторизованные пользователи
@@ -65,11 +77,8 @@ def post_view(request, id):
     else:
         comment_form = CommentForm()
 
-    context = {
-        'post': post,
-        'comments': comments,
-        'comment_form': comment_form,
-    }
+    context['comments'] = comments
+    context['comment_form'] = comment_form
 
     return render(request, 'html/post.html', context)
 
