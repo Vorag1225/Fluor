@@ -120,7 +120,7 @@ def error_404_view(request, exception):
     )
 
 @require_POST
-def vote_api(request,post_id):
+def post_vote_api(request,post_id):
     if not request.user.is_authenticated:
         return JsonResponse(
             {"error":"Пользователь не авторизован"},
@@ -146,6 +146,43 @@ def vote_api(request,post_id):
         )
     try:
         result = post_vote(user=request.user, post_id=post_id, sel_value=value)
+    except Exception as e:
+        return JsonResponse(
+            {"error": str(e)},
+            status=400
+        )
+    return JsonResponse({
+        "score": result["score"],
+        "value": result["value"]
+    })
+
+@require_POST
+def comment_vote_api(request,comment_id):
+    if not request.user.is_authenticated:
+        return JsonResponse(
+            {"error":"Пользователь не авторизован"},
+            status=401
+        )
+    try:
+        data = json.loads(request.body)
+    except:
+        return JsonResponse(
+            {"error":"Некорректный JSON"},
+            status=400
+        )
+    value = data.get('value')
+    if type(value) != int or value not in (-1,1):
+        return JsonResponse(
+            {"error":"Неправильное значение для value"},
+            status=400
+        )
+    if not Comment.objects.filter(id=comment_id).exists():
+        return JsonResponse(
+            {"error":"Указанного поста не существует"},
+            status=404
+        )
+    try:
+        result = comment_vote(user=request.user, comment_id=comment_id, sel_value=value)
     except Exception as e:
         return JsonResponse(
             {"error": str(e)},

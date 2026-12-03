@@ -16,7 +16,7 @@ class PostAdmin(admin.ModelAdmin):
 
 @admin.register(Comment)
 class CommentAdmin(admin.ModelAdmin):
-    list_display = ['post', 'author', 'created_at']
+    list_display = ['post', 'author', 'created_at','score']
     list_filter = ['created_at']
     search_fields = ['text', 'author__username', 'post__title']
 
@@ -25,3 +25,8 @@ class CommentAdmin(admin.ModelAdmin):
 class VotePostAdmin(admin.ModelAdmin):
     list_display = ['user', 'post', 'value', 'created_at']
     list_filter = ['user', 'post', 'value', 'created_at']
+
+@admin.register(VoteComment)
+class VoteCommentAdmin(admin.ModelAdmin):
+    list_display = ['user', 'comment_id', 'value', 'created_at']
+    list_filter = ['user', 'comment_id', 'value', 'created_at']

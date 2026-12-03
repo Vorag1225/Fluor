@@ -111,7 +111,7 @@ class Comment(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)    # Когда был создан комментарий
 
     objects = CommentManager()
-    
+
     class Meta:
         ordering = ['created_at']                           # Старые сверху, новые снизу
 

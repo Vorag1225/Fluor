@@ -27,7 +27,8 @@ urlpatterns = [
     path('users/<int:id>',profile_view, name = 'profile'),
     path('posts/create/', create_post_view, name='create_post'),    # Создание поста
     path('posts/<int:id>/', post_view, name='post'),    # Маршрут для поста
-    path('api/posts/<int:post_id>/vote/', vote_api, name='vote_api'),
+    path('api/posts/<int:post_id>/vote/', post_vote_api, name='vote_api'),
+    path('api/comments/<int:comment_id>/vote/', comment_vote_api, name='comment_vote_api'),
 ]
 
 handler404 = error_404_view
