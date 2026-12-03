@@ -168,6 +168,23 @@ def error_404_view(request, exception):
         context=context
     )
 
+@login_required
+def edit_profile(request):
+    profile, created = Profile.objects.get_or_create(user=request.user)
+    if request.method == 'POST':
+        form = ProfileForm(
+            request.POST,
+            request.FILES,
+            instance=profile
+        )
+        if form.is_valid():
+            form.save()
+            return redirect('edit_profile')
+    else:
+        form = ProfileForm(instance=profile)
+
+    return render(request,'html/edit_profile.html',{'form': form})
+
 @require_POST
 def vote_api(request,post_id):
     if not request.user.is_authenticated:

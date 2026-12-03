@@ -128,3 +128,6 @@ LOGIN_REDIRECT_URL = 'main'
 
 # Постепенная подгрузка постов
 FEED_PAGE_SIZE = 20
+
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'

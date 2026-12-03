@@ -16,6 +16,8 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
+from django.conf import settings
+from django.conf.urls.static import static
 from main.views import *
 
 urlpatterns = [
@@ -25,6 +27,7 @@ urlpatterns = [
     path('login/', LoginUser.as_view(), name='login'),
     path('logout/',logout_user,name='logout'),
     path('users/<int:id>',profile_view, name = 'profile'),
+    path('edit/profile',edit_profile,name = 'edit_profile'),
     path('posts/create/', create_post_view, name='create_post'),    # Создание поста
     path('posts/<int:id>/', post_view, name='post'),    # Маршрут для поста
     path('api/feed/', feed_api, name='feed_api'),   # Подгрузка следующих постов ленты
@@ -33,3 +36,9 @@ urlpatterns = [
 ]
 
 handler404 = error_404_view
+
+if settings.DEBUG:
+    urlpatterns += static(
+        settings.MEDIA_URL,
+        document_root=settings.MEDIA_ROOT
+    )
