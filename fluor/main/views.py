@@ -26,7 +26,7 @@ def main_view(request):
 
 def post_view(request, id):
     post = get_object_or_404(Post.objects.get_user_vote(request.user), id=id)
-    comments = Comment.objects.filter(post=post).order_by('created_at')
+    comments = Comment.objects.filter(post=post).order_by('-created_at')
 
     if request.method == 'POST':
         # Комментировать могут только авторизованные пользователи
