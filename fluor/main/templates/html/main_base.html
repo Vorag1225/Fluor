@@ -218,26 +218,9 @@
         .empty { text-align: center; color: #777777; }
         .empty p { margin: 0; font-size: 16px; }
 
-        .post-layout {
-            display: flex;
-            gap: 15px;
-            align-items: flex-start;
-        }
-
-        .post-content {
-            flex: 1;
-            min-width: 0;
-        }
-
-        .post-footer {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            margin-top: 15px;
-            padding-top: 15px;
-            border-top: 1px solid #eeeeee;
-            flex-wrap: wrap;
-        }
+        .post-layout { display: flex; gap: 15px; align-items: flex-start; }
+        .post-content { flex: 1; min-width: 0; }
+        .post-footer { display: flex; align-items: center; gap: 15px; margin-top: 15px; padding-top: 15px; border-top: 1px solid #eeeeee; flex-wrap: wrap; }
 
         .page-profile .profile-card { margin-bottom: 30px; }
         .page-profile .profile-head { display: flex; align-items: center; gap: 18px; padding-bottom: 25px; border-bottom: 1px solid #eef1f4; }
@@ -259,27 +242,9 @@
         .page-auth .auth-link a { color: #4a90e2; text-decoration: none; font-weight: bold; transition: color .3s; }
         .page-auth .auth-link a:hover { color: #357abd; text-decoration: underline; }
 
-        .vote-pill {
-            display: inline-flex;
-            flex-direction: row;
-            align-items: center;
-            background-color: #2A3236;
-            border-radius: 20px;
-            padding: 4px 10px;
-            gap: 6px;
-            vertical-align: middle;
-            transition: opacity 0.2s;
-        }
-
-        .vote-btn {
-            background: none; border: none; cursor: pointer; padding: 0;
-            display: flex; align-items: center; justify-content: center;
-            color: #d7dadc; opacity: 0.7;
-            transition: opacity 0.2s, color 0.2s;
-        }
-
+        .vote-pill { display: inline-flex; flex-direction: row; align-items: center; background-color: #2A3236; border-radius: 20px; padding: 4px 10px; gap: 6px; vertical-align: middle; transition: opacity 0.2s; }
+        .vote-btn { background: none; border: none; cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; color: #d7dadc; opacity: 0.7; transition: opacity 0.2s, color 0.2s; }
         .vote-btn:hover { opacity: 1; color: #ffffff; }
-
         .vote-btn.vote-up.active { color: #4a90e2; opacity: 1; }
         .vote-btn.vote-down.active { color: #e29c4a; opacity: 1; }
 
@@ -828,7 +793,6 @@
             </div>
         </div>
     </div>
-
     <script>
         function getCookie(name) {
             let cookieValue = null;
@@ -1005,6 +969,55 @@
             });
             document.querySelectorAll('.comments-count').forEach(el => {
                 el.innerText = formatNumber(el.innerText);
+            });
+
+            document.querySelectorAll('.vote-pill[data-post-id]').forEach(pill => {
+                const postId   = pill.dataset.postId;
+                const upBtn    = pill.querySelector('.vote-up');
+                const downBtn  = pill.querySelector('.vote-down');
+                const scoreEl  = pill.querySelector('.vote-score');
+
+                async function sendVote(value) {
+                    if (!isAuthenticated) {
+                        showModal('auth-modal');
+                        return;
+                    }
+
+                    if (pill.classList.contains('loading')) return;
+                    pill.classList.add('loading');
+
+                    try {
+                        const response = await fetch(`/api/posts/${postId}/vote/`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': csrftoken
+                            },
+                            body: JSON.stringify({ value: value }),
+                            credentials: 'same-origin'
+                        });
+
+                        const data = await response.json();
+
+                        if (!response.ok || data.error) {
+                            console.error('[post vote]', data.error || response.statusText);
+                            return;
+                        }
+
+                        scoreEl.textContent = formatNumber(data.score);
+                        upBtn.classList.remove('active');
+                        downBtn.classList.remove('active');
+                        if (data.value === 1)  upBtn.classList.add('active');
+                        if (data.value === -1) downBtn.classList.add('active');
+                    } catch (err) {
+                        console.error('[post vote] network error:', err);
+                    } finally {
+                        pill.classList.remove('loading');
+                    }
+                }
+
+                upBtn.addEventListener('click', () => sendVote(1));
+                downBtn.addEventListener('click', () => sendVote(-1));
             });
         });
     </script>

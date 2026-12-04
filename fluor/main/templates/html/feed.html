@@ -115,8 +115,8 @@
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
                     </button>
                 </div>
-                <a href="${post.url}#comments" style="color: #666; text-decoration: none; font-size: 14px; font-weight: 500;">
-                    Комментарии (<span class="comments-count">${formatNumber(post.comments_count)}</span>)
+                <a href="{% url 'post' post.id %}#comments" style="color: #666; text-decoration: none; font-size: 14px; font-weight: 500;">
+                    Комментарии (<span class="comments-count">{{ post.comments.count }}</span>)
                 </a>
                 <small class="post-date" style="margin-left: auto;">${formatDate(post.created_at)}</small>
             </div>

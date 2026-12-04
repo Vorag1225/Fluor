@@ -16,18 +16,6 @@ class Profile(models.Model):
         return reverse('profile', kwargs={'id': self.user.id})
 
 class PostManager(models.Manager):
-    def get_queryset(self):
-        vote_sum = (
-            VotePost.objects.filter(post_id=models.OuterRef('pk')).values('post_id').annotate(total=models.Sum('value'))
-            .values('total')
-        )
-        return super().get_queryset().annotate(
-            score=Coalesce(
-                models.Subquery(vote_sum),
-                models.Value(0),
-            ),
-            comments_count = models.Count('comments',distinct=True)
-        )
     def get_user_vote(self,user):
         if not user.is_authenticated:
             return self.get_queryset().annotate(
@@ -55,7 +43,8 @@ class Post(models.Model):
     title = models.CharField(max_length=200)                # Заголовок поста
     text = models.TextField()                               # Текст поста
     created_at = models.DateTimeField(auto_now_add=True)    # Когда был создан пост
-
+    score = models.IntegerField(default=0)                  # Рейтинг
+    comments_count = models.IntegerField(default=0)         # Кол-во комментариев
     objects = PostManager()
 
     class Meta:
@@ -85,15 +74,32 @@ class VotePost(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=['user', 'post'],                      # Органичивает создание нескольких голосов от
-                name='unique_vote'                            # одного пользователя к одному посту
+                name='unique_post_vote'                            # одного пользователя к одному посту
             ),
             models.CheckConstraint(                           # Запрещает хранить недопустимые значения в поле
                 condition=models.Q(value__in=[1, -1]),        # на уровне БД
-                name="value_must_be_valid",
+                name="post_vote_value_must_be_valid",
             )
         ]
 
+class CommentManager(models.Manager):
+    def get_user_vote(self,user):
+        if not user.is_authenticated:
+            return self.get_queryset().annotate(
+                user_vote=models.Value(0),
+            )
+        else:
+            request_vote = VoteComment.objects.filter(
+                comment_id=models.OuterRef('pk'),
+                user=user,
+            ).values('value')[:1]
 
+            return self.get_queryset().annotate(
+                user_vote=Coalesce(
+                    models.Subquery(request_vote),
+                    models.Value(0)
+                )
+            )
 
 class Comment(models.Model):
     post = models.ForeignKey(                               # К какому посту относится комментарий
@@ -106,11 +112,37 @@ class Comment(models.Model):
         on_delete=models.CASCADE,
         related_name='comments'
     )
+    score = models.IntegerField(default=0)
     text = models.TextField()                               # Текст комментария
     created_at = models.DateTimeField(auto_now_add=True)    # Когда был создан комментарий
+
+    objects = CommentManager()
 
     class Meta:
         ordering = ['created_at']                           # Старые сверху, новые снизу
 
     def __str__(self):
         return f'{self.author} → {self.post}: {self.text[:30]}'
+
+
+class VoteComment(models.Model):
+    class Value(models.IntegerChoices):                       # Варианты голосов
+        UPVOTE = 1, "UP"
+        DOWNVOTE = -1, "DOWN"
+
+    comment = models.ForeignKey( Comment, on_delete=models.CASCADE) # К какому посту привязан
+    user = models.ForeignKey( User, on_delete=models.CASCADE) # К какому пользователю привязан
+    value = models.SmallIntegerField(choices=Value.choices)   # Какой голос выбрал(вверх или вниз)
+    created_at = models.DateTimeField(auto_now_add=True)      # Когда голос создан
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user', 'comment'],                      # Органичивает создание нескольких голосов от
+                name='unique_comment_vote'                       # одного пользователя к одному посту
+            ),
+            models.CheckConstraint(                              # Запрещает хранить недопустимые значения в поле
+                condition=models.Q(value__in=[1, -1]),           # на уровне БД
+                name="comment_vote_value_must_be_valid",
+            )
+        ]
