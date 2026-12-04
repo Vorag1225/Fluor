@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('main', '0009_vote_and_comment_triggers'),
+        ('main', '0008_post_comments_count'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

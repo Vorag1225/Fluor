@@ -1,14 +1,14 @@
-from django.db import migrations, models
+from django.db import migrations
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("main", "0008_post_comments_count"),
+        ("main", "0009_votecomment_remove_votepost_unique_vote_and_more"),
     ]
 
     operations = [
         migrations.RunSQL(
             sql="""
-                CREATE TRIGGER vote_score_insert
+                CREATE TRIGGER post_vote_score_insert
                 AFTER INSERT ON main_votepost
                 BEGIN
                     UPDATE main_post
@@ -16,11 +16,11 @@ class Migration(migrations.Migration):
                     WHERE id = NEW.post_id;
                 END;
             """,
-            reverse_sql="DROP TRIGGER IF EXISTS vote_score_insert;",
+            reverse_sql="DROP TRIGGER IF EXISTS post_vote_score_insert;",
         ),
         migrations.RunSQL(
             sql="""
-                CREATE TRIGGER vote_score_delete
+                CREATE TRIGGER post_vote_score_delete
                 AFTER DELETE ON main_votepost
                 BEGIN
                     UPDATE main_post
@@ -28,11 +28,11 @@ class Migration(migrations.Migration):
                     WHERE id = OLD.post_id;
                 END;
             """,
-            reverse_sql="DROP TRIGGER IF EXISTS vote_score_delete;",
+            reverse_sql="DROP TRIGGER IF EXISTS post_vote_score_delete;",
         ),
         migrations.RunSQL(
             sql="""
-                CREATE TRIGGER vote_score_update
+                CREATE TRIGGER post_vote_score_update
                 AFTER UPDATE OF value, post_id ON main_votepost
                 BEGIN
                     UPDATE main_post
@@ -44,7 +44,7 @@ class Migration(migrations.Migration):
                     WHERE id = NEW.post_id;
                 END;
             """,
-            reverse_sql="DROP TRIGGER IF EXISTS vote_score_update;",
+            reverse_sql="DROP TRIGGER IF EXISTS post_vote_score_update;",
         ),
         migrations.RunSQL(
             sql="""

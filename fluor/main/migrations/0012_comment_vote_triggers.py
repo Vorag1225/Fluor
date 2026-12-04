@@ -6,7 +6,7 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('main', '0011_restore_comment_score'),
+        ('main', '0010_vote_and_comment_triggers'),
     ]
 
     operations = [
