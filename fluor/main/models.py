@@ -114,3 +114,6 @@ class Comment(models.Model):
 
     def __str__(self):
         return f'{self.author} → {self.post}: {self.text[:30]}'
+
+    def get_absolute_url(self):
+        return reverse('post',kwargs={'id': self.post.id},query={'comment':self.id})
