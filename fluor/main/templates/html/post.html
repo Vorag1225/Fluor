@@ -61,7 +61,7 @@
     {% endif %}
 
     <section id="comments" class="card" style="margin-top: 20px;">
-        <h2 style="margin-top: 0; margin-bottom: 20px; font-size: 22px;">Комментарии (<span class="comments-count">{{ post.comments_count }}</span>)</h2>
+        <h2 style="margin-top: 0; margin-bottom: 20px; font-size: 22px;">Комментарии (<span class="comments-count">{{ post.comments.count }}</span>)</h2>
 
         <div class="comments-list">
             {% for comment in comments %}
@@ -70,7 +70,17 @@
                         <b><a href="{% url 'profile' comment.author.id %}">{{ comment.author.first_name }}</a></b>
                         <small class="post-date" style="border: none; padding: 0;">{{ comment.created_at }}</small>
                     </p>
-                    <p class="post-text" style="margin-bottom: 0;">{{ comment.text|linebreaksbr }}</p>
+                    <p class="post-text" style="margin-bottom: 10px;">{{ comment.text|linebreaksbr }}</p>
+
+                    <div class="vote-pill" data-comment-id="{{ comment.id }}">
+                        <button class="vote-btn vote-up {% if comment.user_vote|add:'0' == 1 %}active{% endif %}" data-value="1">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                        </button>
+                        <span class="vote-score">{{ comment.score }}</span>
+                        <button class="vote-btn vote-down {% if comment.user_vote|add:'0' == -1 %}active{% endif %}" data-value="-1">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+                        </button>
+                    </div>
                 </div>
             {% empty %}
                 <p class="empty" style="padding: 10px 0;">Комментариев пока нет. Будьте первым!</p>
@@ -80,4 +90,67 @@
 
     <a class="btn btn--inline" href="{% url 'main' %}">Назад в ленту</a>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const commentPills = document.querySelectorAll('.comments-list .vote-pill');
+
+    const commentCsrftoken = getCookie('csrftoken');
+
+    commentPills.forEach(pill => {
+        const commentId = pill.dataset.commentId;
+        const upBtn = pill.querySelector('.vote-up');
+        const downBtn = pill.querySelector('.vote-down');
+        const scoreSpan = pill.querySelector('.vote-score');
+
+        async function sendVote(value) {
+            if (!isAuthenticated) {
+                showModal('auth-modal');
+                return;
+            }
+
+            if (pill.classList.contains('loading')) return;
+            pill.classList.add('loading');
+
+            const url = `/api/comments/${commentId}/vote/`;
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': commentCsrftoken
+                    },
+                    body: JSON.stringify({ value: value }),
+                    credentials: 'same-origin'
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || data.error) {
+                    document.getElementById('error-message-text').innerText = data.error || 'Ошибка при голосовании';
+                    showModal('error-modal');
+                    return;
+                }
+
+                scoreSpan.textContent = formatNumber(data.score);
+                upBtn.classList.remove('active');
+                downBtn.classList.remove('active');
+
+                if (data.value === 1) upBtn.classList.add('active');
+                if (data.value === -1) downBtn.classList.add('active');
+
+            } catch (error) {
+                document.getElementById('error-message-text').innerText = 'Ошибка сети. Проверьте подключение.';
+                showModal('error-modal');
+            } finally {
+                pill.classList.remove('loading');
+            }
+        }
+
+        upBtn.addEventListener('click', () => sendVote(1));
+        downBtn.addEventListener('click', () => sendVote(-1));
+    });
+});
+</script>
 {% endblock %}

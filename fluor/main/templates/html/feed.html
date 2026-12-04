@@ -32,7 +32,7 @@
                 </div>
 
                 <a href="{% url 'post' post.id %}#comments" style="color: #666; text-decoration: none; font-size: 14px; font-weight: 500;">
-                    Комментарии (<span class="comments-count">{{ post.comments_count }}</span>)
+                    Комментарии (<span class="comments-count">{{ post.comments.count }}</span>)
                 </a>
 
                 <small class="post-date" style="margin-left: auto;">{{ post.created_at }}</small>
