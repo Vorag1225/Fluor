@@ -87,7 +87,7 @@
                     <a href="{% url 'post' post.id %}">{{ post.title }}</a>
                 </h2>
 
-                <p class="post-meta">
+                <p class="post-meta" style="margin-bottom: 15px;">
                     <span class="author-label">Автор:</span>
                     <a class="author-with-avatar" href="{% url 'profile' post.author.id %}">
                         {% if post.author.profile.icon %}
@@ -99,6 +99,12 @@
                     </a>
                     <small class="post-date" style="display: inline-block; margin-left: 8px;">{{ post.created_at }}</small>
                 </p>
+
+                {% if post.community %}
+                    <p class="post-community" style="margin: -10px 0 15px 0; font-size: 14px; color: #999999; font-style: italic;">
+                        Сообщество: <a href="{% url 'community' post.community.id %}" style="font-style: normal;">{{ post.community.name }}</a>
+                    </p>
+                {% endif %}
 
                 <p class="post-text">{{ post.text }}</p>
 

@@ -1,6 +1,6 @@
 {% extends "html/main_base.html" %}
 
-{% block title %}Создать пост — Поток{% endblock %}
+{% block title %}Создать пост – Поток{% endblock %}
 {% block body_class %}page-create-post{% endblock %}
 
 {% block content %}
@@ -33,6 +33,17 @@
                         {% for error in form.text.errors %}<li>{{ error }}</li>{% endfor %}
                     </ul>
                 {% endif %}
+            </div>
+
+            <div class="form-group{% if form.community.errors %} has-error{% endif %}">
+                <label for="{{ form.community.id_for_label }}">{{ form.community.label }} (необязательно)</label>
+                {{ form.community }}
+                {% if form.community.errors %}
+                    <ul class="errorlist">
+                        {% for error in form.community.errors %}<li>{{ error }}</li>{% endfor %}
+                    </ul>
+                {% endif %}
+                <small class="form-hint">Выбрать можно только сообщества, в которых вы состоите. <a class="link-accent" href="{% url 'communities' %}">Все сообщества</a></small>
             </div>
 
             <button type="submit" class="btn">Опубликовать</button>
