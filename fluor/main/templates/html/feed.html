@@ -16,10 +16,16 @@
                     <a href="{% url 'post' post.id %}">{{ post.title }}</a>
                 </h2>
 
-                <p class="post-meta">
+                <p class="post-meta" style="margin-bottom: 15px;">
                     <span class="author-label">Автор:</span>
                     <a href="{% url 'profile' post.author.id %}">{{ post.author.first_name }}</a>
                 </p>
+
+                {% if post.community %}
+                    <p class="post-community" style="margin: -10px 0 15px 0; font-size: 14px; color: #999999; font-style: italic;">
+                        Сообщество: <a href="{% url 'community' post.community.id %}" style="font-style: normal;">{{ post.community.name }}</a>
+                    </p>
+                {% endif %}
 
                 <p class="post-text">{{ post.text }}</p>
 
@@ -78,10 +84,15 @@
             <h2>
                 <a href="${post.url}" class="post-title-link"></a>
             </h2>
-            <p class="post-meta">
+            <p class="post-meta" style="margin-bottom: 15px;">
                 <span class="author-label">Автор:</span>
                 <a href="${post.author.url}" class="post-author-link"></a>
             </p>
+            ${post.community ? `
+                <p class="post-community" style="margin: -10px 0 15px 0; font-size: 14px; color: #999999; font-style: italic;">
+                    Сообщество: <a href="${post.community.url}" class="post-community-link" style="font-style: normal;"></a>
+                </p>
+            ` : ''}
             <p class="post-text post-text-content"></p>
             <div class="post-footer">
                 <div class="vote-pill" data-post-id="${post.id}">
@@ -103,6 +114,10 @@
         article.querySelector('.post-title-link').textContent = post.title;
         article.querySelector('.post-author-link').textContent = post.author.first_name;
         article.querySelector('.post-text-content').textContent = post.text;
+
+        if (post.community) {
+            article.querySelector('.post-community-link').textContent = post.community.name;
+        }
 
         return article;
     }

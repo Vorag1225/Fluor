@@ -113,7 +113,11 @@
             font-weight: 500;
         }
 
-        .form-input, .create-post-form input[type="text"], .create-post-form input[type="password"], .create-post-form textarea {
+        .form-input,
+        .create-post-form input[type="text"],
+        .create-post-form input[type="password"],
+        .create-post-form textarea,
+        .create-post-form select {
             width: 100%;
             padding: 12px 15px;
             border: 1px solid #cccccc;
@@ -121,9 +125,27 @@
             font-size: 16px;
             font-family: inherit;
             transition: border-color .3s, box-shadow .3s;
+            background-color: #ffffff;
+            color: #333333;
         }
 
-        .form-input:focus, .create-post-form input[type="text"]:focus, .create-post-form input[type="password"]:focus, .create-post-form textarea:focus {
+        .create-post-form select {
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23666666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 15px center;
+            background-size: 18px;
+            padding-right: 45px;
+            cursor: pointer;
+        }
+
+        .form-input:focus,
+        .create-post-form input[type="text"]:focus,
+        .create-post-form input[type="password"]:focus,
+        .create-post-form textarea:focus,
+        .create-post-form select:focus {
             outline: none;
             border-color: #4a90e2;
             box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.2);
@@ -131,7 +153,8 @@
 
         .form-group.has-error .form-input,
         .create-post-form .form-group.has-error input,
-        .create-post-form .form-group.has-error textarea {
+        .create-post-form .form-group.has-error textarea,
+        .create-post-form .form-group.has-error select {
             border-color: #e74c3c;
             background-color: #fff8f8;
         }
@@ -154,6 +177,13 @@
             color: #e74c3c;
             font-size: 13px;
             text-align: left;
+        }
+
+        .form-hint {
+            display: block;
+            margin-top: 6px;
+            font-size: 13px;
+            color: #888888;
         }
 
         .link-accent {
@@ -213,6 +243,21 @@
         .post-meta .author-label { color: #999999; }
         .post-meta a { color: #4a90e2; text-decoration: none; font-weight: 600; transition: color .3s; }
         .post-meta a:hover { color: #357abd; text-decoration: underline; }
+
+        .post-community {
+            color: #999999;
+        }
+        .post-community a {
+            color: #4a90e2;
+            text-decoration: none;
+            font-weight: 600;
+            transition: color .3s;
+        }
+        .post-community a:hover {
+            color: #357abd;
+            text-decoration: underline;
+        }
+
         .post-text { margin: 0 0 20px 0; font-size: 16px; line-height: 1.6; color: #333333; white-space: pre-line; word-wrap: break-word; }
         .post-date { display: block; font-size: 13px; color: #999999; }
         .empty { text-align: center; color: #777777; }
@@ -279,8 +324,9 @@
         }
 
         .vote-btn:hover { opacity: 1; color: #ffffff; }
-        .vote-btn.vote-up.active { color: #ff4500; opacity: 1; }
-        .vote-btn.vote-down.active { color: #7193ff; opacity: 1; }
+
+        .vote-btn.vote-up.active { color: #4a90e2; opacity: 1; }
+        .vote-btn.vote-down.active { color: #e29c4a; opacity: 1; }
 
         .vote-score {
             font-size: 14px; font-weight: 700; color: #ffffff;
@@ -297,11 +343,83 @@
         .create-post-form .btn { margin-top: 10px; }
         .page-post .create-post-form textarea { height: 100px; min-height: 100px; resize: none; }
 
+        .community-wrapper { width: 100%; max-width: 720px; }
+
+        .feed-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+        .feed-header .feed-title { margin: 0; }
+
+        .btn--small {
+            display: inline-block;
+            width: auto;
+            padding: 9px 18px;
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 1.2;
+        }
+        .btn--small:hover { background-color: #357abd; }
+        .btn--small.btn--secondary { background-color: #6c757d; }
+        .btn--small.btn--secondary:hover { background-color: #5a6268; }
+
+        .community-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 22px 28px;
+            margin-bottom: 16px;
+            transition: box-shadow .2s;
+        }
+        .community-card:hover { box-shadow: 0 8px 26px rgba(0, 0, 0, 0.12); }
+        .community-card__info { flex: 1; min-width: 0; }
+        .community-card__info h2 { margin: 0 0 6px 0; font-size: 20px; line-height: 1.3; }
+        .community-card__info h2 a { color: inherit; text-decoration: none; transition: color .3s; }
+        .community-card__info h2 a:hover { color: #4a90e2; }
+        .community-card__info p { margin: 0 0 10px 0; font-size: 15px; line-height: 1.55; color: #333; }
+        .community-meta { font-size: 13px; color: #999999; }
+
+        .community-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            background-color: #e8f1fc;
+            color: #4a90e2;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .community-head h1 { margin: 0 0 12px 0; font-size: 26px; color: #333333; }
+        .community-head .description { margin: 0 0 12px 0; font-size: 15px; line-height: 1.6; color: #333333; white-space: pre-line; }
+        .community-head .community-meta { font-size: 13px; color: #999999; }
+        .community-head .community-meta a { color: #4a90e2; text-decoration: none; font-weight: 600; }
+        .community-head .community-meta a:hover { text-decoration: underline; }
+
+        .community-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 18px;
+            padding-top: 18px;
+            border-top: 1px solid #eef1f4;
+        }
+        .community-actions form { margin: 0; }
+        .community-actions .btn { width: auto; padding: 9px 18px; font-size: 14px; font-weight: 600; }
+
         @media (max-width: 480px) {
             .post-card h1, .post-card h2, .feed-title { font-size: 22px; }
             .page-profile .profile-head { flex-direction: column; text-align: center; }
             .page-profile .profile-head h1 { font-size: 20px; }
             .create-post-form input[type="text"], .create-post-form textarea { font-size: 15px; }
+            .community-card { flex-direction: column; align-items: flex-start; }
+            .community-head h1 { font-size: 22px; }
         }
 
         .loader-spinner {
