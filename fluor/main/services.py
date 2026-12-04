@@ -1,6 +1,6 @@
 from django.db import transaction
 from django.urls import reverse
-from django.db.models import Sum
+from django.db.models import Sum, Count
 import base64
 import binascii
 from datetime import datetime
@@ -85,7 +85,7 @@ def get_feed_page(user, cursor=None, limit=None, queryset=None):
     if queryset is None:
         queryset = Post.objects.get_user_vote(user)
 
-    queryset = queryset.select_related('author').order_by('-id')
+    queryset = queryset.select_related('author', 'community').order_by('-id')
 
     if cursor:
         queryset = queryset.filter(id__lt=decode_cursor(cursor))
@@ -103,6 +103,7 @@ def get_feed_page(user, cursor=None, limit=None, queryset=None):
 
 def serialize_post(post):
     """Пост в виде словаря для JSON (поля те же, что использует feed.html)."""
+    community = post.community
     return {
         'id': post.pk,
         'title': post.title,
@@ -113,8 +114,28 @@ def serialize_post(post):
             'first_name': post.author.first_name,
             'url': reverse('profile', kwargs={'id': post.author_id}),
         },
+        # Сообщество, к которому привязан пост (None, если пост без сообщества)
+        'community': {
+            'id': community.pk,
+            'name': community.name,
+            'url': community.get_absolute_url(),
+        } if community else None,
         'created_at': post.created_at.isoformat(),
         'score': post.score,
         'user_vote': post.user_vote,
         'comments_count': post.comments_count,
     }
+
+
+
+def get_communities_queryset():
+    """Сообщества с количеством участников (для списка и страницы сообщества)."""
+    return Community.objects.annotate(members_count=Count('memberships', distinct=True))
+
+
+@transaction.atomic
+def create_community(user, name, description=''):
+    """Создаёт сообщество и сразу делает автора его участником."""
+    community = Community.objects.create(name=name, description=description, creator=user)
+    CommunityMember.objects.create(community=community, user=user)
+    return community

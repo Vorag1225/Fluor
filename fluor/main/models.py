@@ -46,14 +46,72 @@ class PostManager(models.Manager):
                 )
             )
 
+class Community(models.Model):
+    name = models.CharField(max_length=50, unique=True)             # Название сообщества
+    description = models.CharField(max_length=300, blank=True)      # Краткое описание
+    creator = models.ForeignKey(                                    # Кто создал сообщество
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name='created_communities'
+    )
+    members = models.ManyToManyField(                               # Участники (через таблицу CommunityMember)
+        User,
+        through='CommunityMember',
+        related_name='communities'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)            # Когда создано
+
+    class Meta:
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+    def get_absolute_url(self):
+        return reverse('community', kwargs={'id': self.id})
+
+
+class CommunityMember(models.Model):
+    community = models.ForeignKey(                                  # В каком сообществе состоит
+        Community,
+        on_delete=models.CASCADE,
+        related_name='memberships'
+    )
+    user = models.ForeignKey(                                       # Какой пользователь
+        User,
+        on_delete=models.CASCADE,
+        related_name='community_memberships'
+    )
+    joined_at = models.DateTimeField(auto_now_add=True)             # Когда вступил
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(                                # Один пользователь — одно членство
+                fields=['community', 'user'],                       # в одном сообществе
+                name='unique_community_member'
+            )
+        ]
+
+    def __str__(self):
+        return f'{self.user} в {self.community}'
+
+
 class Post(models.Model):
     author = models.ForeignKey(                             # Автор поста
-    User,
-    on_delete=models.CASCADE,
-    related_name='posts'
+        User,
+        on_delete=models.CASCADE,
+        related_name='posts'
     )
     title = models.CharField(max_length=200)                # Заголовок поста
     text = models.TextField()                               # Текст поста
+    community = models.ForeignKey(                          # Сообщество, к которому привязан пост (необязательно)
+        Community,
+        on_delete=models.SET_NULL,                          # Удалили сообщество — пост остаётся, но без привязки
+        null=True,
+        blank=True,
+        related_name='posts'
+    )
     created_at = models.DateTimeField(auto_now_add=True)    # Когда был создан пост
 
     objects = PostManager()
