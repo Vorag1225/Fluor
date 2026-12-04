@@ -89,7 +89,15 @@
 
                 <p class="post-meta">
                     <span class="author-label">Автор:</span>
-                    <a href="{% url 'profile' post.author.id %}">{{ post.author.first_name }}</a>
+                    <a class="author-with-avatar" href="{% url 'profile' post.author.id %}">
+                        {% if post.author.profile.icon %}
+                            <img class="author-avatar" src="{{ post.author.profile.icon.url }}" alt="Аватар {{ post.author.first_name }}">
+                        {% else %}
+                            <span class="author-avatar">{{ post.author.first_name|first|upper }}</span>
+                        {% endif %}
+                        {{ post.author.first_name }}
+                    </a>
+                    <small class="post-date" style="display: inline-block; margin-left: 8px;">{{ post.created_at }}</small>
                 </p>
 
                 <p class="post-text">{{ post.text }}</p>
@@ -108,8 +116,6 @@
                     <a href="{% url 'post' post.id %}#comments" style="color: #666; text-decoration: none; font-size: 14px; font-weight: 500;">
                         Комментарии (<span class="comments-count">{{ post.comments_count }}</span>)
                     </a>
-
-                    <small class="post-date" style="margin-left: auto;">{{ post.created_at }}</small>
                 </div>
             </article>
         {% empty %}
@@ -154,11 +160,11 @@
             </h2>
             <p class="post-meta">
                 <span class="author-label">Автор:</span>
-                <a href="${post.author.url}" class="post-author-link"></a>
                 <a class="author-with-avatar" href="${post.author.url}">
                     ${avatarHtml}
                     ${post.author.first_name}
                 </a>
+                <small class="post-date" style="display: inline-block; margin-left: 8px;">${formatDate(post.created_at)}</small>
             </p>
             <p class="post-text post-text-content"></p>
             <div class="post-footer">
@@ -172,14 +178,12 @@
                     </button>
                 </div>
                 <a href="${post.url}#comments" style="color: #666; text-decoration: none; font-size: 14px; font-weight: 500;">
-                    Комментарии (<span class="comments-count">{{ post.comments.count }}</span>)
+                    Комментарии (<span class="comments-count">${post.comments_count}</span>)
                 </a>
-                <small class="post-date" style="margin-left: auto;">${formatDate(post.created_at)}</small>
             </div>
         `;
 
         article.querySelector('.post-title-link').textContent = post.title;
-        article.querySelector('.post-author-link').textContent = post.author.first_name;
         article.querySelector('.post-text-content').textContent = post.text;
 
         return article;
