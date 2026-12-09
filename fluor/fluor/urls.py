@@ -16,6 +16,8 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
+from django.conf import settings
+from django.conf.urls.static import static
 from main.views import *
 
 urlpatterns = [
@@ -25,11 +27,25 @@ urlpatterns = [
     path('login/', LoginUser.as_view(), name='login'),
     path('logout/',logout_user,name='logout'),
     path('users/<int:id>',profile_view, name = 'profile'),
+    path('edit/profile',edit_profile,name = 'edit_profile'),
     path('posts/create/', create_post_view, name='create_post'),    # Создание поста
     path('posts/<int:id>/', post_view, name='post'),    # Маршрут для поста
+    path('communities/', communities_view, name='communities'),    # Список сообществ
+    path('communities/create/', create_community_view, name='create_community'),
+    path('communities/<int:id>/', community_view, name='community'),
+    path('communities/<int:id>/join/', join_community_view, name='join_community'),
+    path('communities/<int:id>/leave/', leave_community_view, name='leave_community'),
+    path('api/communities/<int:id>/posts/', community_posts_api, name='community_posts_api'),
     path('api/feed/', feed_api, name='feed_api'),   # Подгрузка следующих постов ленты
     path('api/users/<int:id>/posts/', user_posts_api, name='user_posts_api'),
-    path('api/posts/<int:post_id>/vote/', vote_api, name='vote_api'),
+    path('api/posts/<int:post_id>/vote/', post_vote_api, name='vote_api'),
+    path('api/comments/<int:comment_id>/vote/', comment_vote_api, name='comment_vote_api'),
 ]
 
 handler404 = error_404_view
+
+if settings.DEBUG:
+    urlpatterns += static(
+        settings.MEDIA_URL,
+        document_root=settings.MEDIA_ROOT
+    )

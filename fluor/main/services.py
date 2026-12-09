@@ -1,6 +1,6 @@
 from django.db import transaction
 from django.urls import reverse
-from django.db.models import Sum
+from django.db.models import Sum, Count
 import base64
 import binascii
 from datetime import datetime
@@ -9,36 +9,65 @@ from django.db.models import Q
 from .models import *
 
 @transaction.atomic
-def post_vote(user,post_id,value):
-    if value not in (-1,1):
+def post_vote(user,post_id,sel_value):
+    if sel_value not in (-1, 1):
         raise ValueError("Недопустимое значение для оценки")
 
-    post = Post.objects.select_for_update().get(pk=post_id)
+    post = Post._base_manager.select_for_update().get(pk=post_id)
 
     vote = VotePost.objects.filter(
         post=post,
         user=user
     ).first()
 
+    current_value = sel_value
     if vote is None:
         VotePost.objects.create(
             post=post,
             user=user,
-            value=value
+            value=sel_value
         )
-    elif vote.value == value:
+    elif vote.value == sel_value:
         vote.delete()
+        current_value = 0
     else:
-        vote.value = value
+        vote.value = sel_value
         vote.save(update_fields=["value"])
 
-    score = VotePost.objects.filter(post=post).aggregate(
-        score=Sum('value')
-    )["score"] or 0
-    current_value = VotePost.objects.filter(
-        post=post,
+    score = Post._base_manager.values_list("score", flat=True).get(pk=post_id)
+
+    return {
+        "score": score,
+        "value": current_value,
+    }
+
+@transaction.atomic
+def comment_vote(user,comment_id,sel_value):
+    if sel_value not in (-1, 1):
+        raise ValueError("Недопустимое значение для оценки")
+
+    comment = Comment._base_manager.select_for_update().get(pk=comment_id)
+
+    vote = VoteComment.objects.filter(
+        comment=comment,
         user=user
-    ).values_list("value", flat=True).first() or 0
+    ).first()
+
+    current_value = sel_value
+    if vote is None:
+        VoteComment.objects.create(
+            comment=comment,
+            user=user,
+            value=sel_value
+        )
+    elif vote.value == sel_value:
+        vote.delete()
+        current_value = 0
+    else:
+        vote.value = sel_value
+        vote.save(update_fields=["value"])
+
+    score = Comment._base_manager.values_list("score", flat=True).get(pk=comment_id)
 
     return {
         "score": score,
@@ -85,7 +114,7 @@ def get_feed_page(user, cursor=None, limit=None, queryset=None):
     if queryset is None:
         queryset = Post.objects.get_user_vote(user)
 
-    queryset = queryset.select_related('author').order_by('-id')
+    queryset = queryset.select_related('author', 'community').order_by('-id')
 
     if cursor:
         queryset = queryset.filter(id__lt=decode_cursor(cursor))
@@ -103,6 +132,7 @@ def get_feed_page(user, cursor=None, limit=None, queryset=None):
 
 def serialize_post(post):
     """Пост в виде словаря для JSON (поля те же, что использует feed.html)."""
+    community = post.community
     return {
         'id': post.pk,
         'title': post.title,
@@ -113,8 +143,28 @@ def serialize_post(post):
             'first_name': post.author.first_name,
             'url': reverse('profile', kwargs={'id': post.author_id}),
         },
+        # Сообщество, к которому привязан пост (None, если пост без сообщества)
+        'community': {
+            'id': community.pk,
+            'name': community.name,
+            'url': community.get_absolute_url(),
+        } if community else None,
         'created_at': post.created_at.isoformat(),
         'score': post.score,
         'user_vote': post.user_vote,
         'comments_count': post.comments_count,
     }
+
+
+
+def get_communities_queryset():
+    """Сообщества с количеством участников (для списка и страницы сообщества)."""
+    return Community.objects.annotate(members_count=Count('memberships', distinct=True))
+
+
+@transaction.atomic
+def create_community(user, name, description=''):
+    """Создаёт сообщество и сразу делает автора его участником."""
+    community = Community.objects.create(name=name, description=description, creator=user)
+    CommunityMember.objects.create(community=community, user=user)
+    return community

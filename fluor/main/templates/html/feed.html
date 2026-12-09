@@ -3,6 +3,20 @@
 {% block title %}Лента{% endblock %}
 {% block body_class %}page-feed{% endblock %}
 
+{% block extra_css %}
+{{ block.super }}
+
+        .author-with-avatar { display: inline-flex; align-items: center; gap: 8px; }
+        .author-avatar {
+            width: 30px; height: 30px; flex: 0 0 30px;
+            border-radius: 50%; object-fit: cover;
+            background: #4a90e2; color: #fff;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 12px; font-weight: 700; text-transform: uppercase;
+        }
+
+{% endblock %}
+
 {% block content %}
 <div class="feed-wrapper" id="feed"
      data-next-cursor="{{ next_cursor|default:'' }}"
@@ -16,10 +30,24 @@
                     <a href="{% url 'post' post.id %}">{{ post.title }}</a>
                 </h2>
 
-                <p class="post-meta">
+                <p class="post-meta" style="margin-bottom: 15px;">
                     <span class="author-label">Автор:</span>
-                    <a href="{% url 'profile' post.author.id %}">{{ post.author.first_name }}</a>
+                    <a class="author-with-avatar" href="{% url 'profile' post.author.id %}">
+                        {% if post.author.profile.icon %}
+                            <img class="author-avatar" src="{{ post.author.profile.icon.url }}" alt="Аватар {{ post.author.first_name }}">
+                        {% else %}
+                            <span class="author-avatar">{{ post.author.first_name|first|upper }}</span>
+                        {% endif %}
+                        {{ post.author.first_name }}
+                    </a>
+                    <small class="post-date" style="display: inline-block; margin-left: 8px;">{{ post.created_at }}</small>
                 </p>
+
+                {% if post.community %}
+                    <p class="post-community" style="margin: -10px 0 15px 0; font-size: 14px; color: #999999; font-style: italic;">
+                        Сообщество: <a href="{% url 'community' post.community.id %}" style="font-style: normal;">{{ post.community.name }}</a>
+                    </p>
+                {% endif %}
 
                 <p class="post-text">{{ post.text }}</p>
 
@@ -37,8 +65,6 @@
                     <a href="{% url 'post' post.id %}#comments" style="color: #666; text-decoration: none; font-size: 14px; font-weight: 500;">
                         Комментарии (<span class="comments-count">{{ post.comments_count }}</span>)
                     </a>
-
-                    <small class="post-date" style="margin-left: auto;">{{ post.created_at }}</small>
                 </div>
             </article>
         {% empty %}
@@ -74,14 +100,27 @@
         const article = document.createElement('article');
         article.className = 'card post-card post-card--new';
 
+        const avatarHtml = post.author.icon_url
+            ? `<img class="author-avatar" src="${post.author.icon_url}" alt="Аватар ${post.author.first_name}">`
+            : `<span class="author-avatar">${(post.author.first_name || '').charAt(0).toUpperCase()}</span>`;
+
         article.innerHTML = `
             <h2>
                 <a href="${post.url}" class="post-title-link"></a>
             </h2>
-            <p class="post-meta">
+            <p class="post-meta" style="margin-bottom: 15px;">
                 <span class="author-label">Автор:</span>
-                <a href="${post.author.url}" class="post-author-link"></a>
+                <a class="author-with-avatar" href="${post.author.url}">
+                    ${avatarHtml}
+                    ${post.author.first_name}
+                </a>
+                <small class="post-date" style="display: inline-block; margin-left: 8px;">${formatDate(post.created_at)}</small>
             </p>
+            ${post.community ? `
+                <p class="post-community" style="margin: -10px 0 15px 0; font-size: 14px; color: #999999; font-style: italic;">
+                    Сообщество: <a href="${post.community.url}" class="post-community-link" style="font-style: normal;"></a>
+                </p>
+            ` : ''}
             <p class="post-text post-text-content"></p>
             <div class="post-footer">
                 <div class="vote-pill" data-post-id="${post.id}">
@@ -94,15 +133,17 @@
                     </button>
                 </div>
                 <a href="${post.url}#comments" style="color: #666; text-decoration: none; font-size: 14px; font-weight: 500;">
-                    Комментарии (<span class="comments-count">${formatNumber(post.comments_count)}</span>)
+                    Комментарии (<span class="comments-count">${post.comments_count}</span>)
                 </a>
-                <small class="post-date" style="margin-left: auto;">${formatDate(post.created_at)}</small>
             </div>
         `;
 
         article.querySelector('.post-title-link').textContent = post.title;
-        article.querySelector('.post-author-link').textContent = post.author.first_name;
         article.querySelector('.post-text-content').textContent = post.text;
+
+        if (post.community) {
+            article.querySelector('.post-community-link').textContent = post.community.name;
+        }
 
         return article;
     }

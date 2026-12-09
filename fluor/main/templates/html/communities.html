@@ -1,0 +1,32 @@
+{% extends 'html/main_base.html' %}
+
+{% block title %}Сообщества{% endblock %}
+{% block body_class %}page-communities{% endblock %}
+
+{% block content %}
+<div class="community-wrapper">
+    <div class="feed-header">
+        <h1 class="feed-title">Сообщества</h1>
+        {% if user.is_authenticated %}
+            <a class="btn btn--small" href="{% url 'create_community' %}">Создать сообщество</a>
+        {% endif %}
+    </div>
+
+    {% for community in communities %}
+        <div class="card community-card">
+            <div class="community-card__info">
+                <h2><a href="{% url 'community' community.id %}">{{ community.name }}</a></h2>
+                {% if community.description %}<p>{{ community.description }}</p>{% endif %}
+                <span class="community-meta">Участников: {{ community.members_count }}</span>
+            </div>
+            {% if community.id in joined_ids %}
+                <span class="community-meta">Вы участник</span>
+            {% endif %}
+        </div>
+    {% empty %}
+        <div class="card empty">
+            <p>Сообществ пока нет.</p>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

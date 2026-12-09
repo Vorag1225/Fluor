@@ -1,0 +1,218 @@
+{% extends 'html/main_base.html' %}
+
+{% block title %}{{ community.name }}{% endblock %}
+{% block body_class %}page-community{% endblock %}
+
+{% block content %}
+<div class="community-wrapper" id="community-feed"
+     data-community-id="{{ community.id }}"
+     data-next-cursor="{{ next_cursor|default:'' }}"
+     data-has-more="{{ has_more|yesno:'1,0' }}">
+
+    <div class="card community-head" style="margin-bottom: 30px;">
+        <h1>{{ community.name }}</h1>
+        {% if community.description %}
+            <p class="description">{{ community.description }}</p>
+        {% endif %}
+        <span class="community-meta">
+            Участников: {{ community.members_count }}
+            {% if community.creator %}· Создатель: <a class="link-accent" href="{% url 'profile' community.creator.id %}">{{ community.creator.first_name }}</a>{% endif %}
+        </span>
+
+        <div class="community-actions">
+            {% if user.is_authenticated %}
+                {% if is_member %}
+                    <a class="btn btn--small" href="{% url 'create_post' %}?community={{ community.id }}">Написать пост</a>
+                    <form method="post" action="{% url 'leave_community' community.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn--small btn--secondary">Покинуть</button>
+                    </form>
+                {% else %}
+                    <form method="post" action="{% url 'join_community' community.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn--small">Вступить</button>
+                    </form>
+                {% endif %}
+            {% else %}
+                <a class="btn btn--small" href="{% url 'login' %}?next={{ request.path }}">Войдите, чтобы вступить</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <h1 class="feed-title">Посты</h1>
+
+    <div id="community-posts-container">
+        {% for post in posts %}
+            <article class="card post-card">
+                <h2>
+                    <a href="{% url 'post' post.id %}">{{ post.title }}</a>
+                </h2>
+
+                <p class="post-meta" style="margin-bottom: 15px;">
+                    <span class="author-label">Автор:</span>
+                    <a href="{% url 'profile' post.author.id %}">{{ post.author.first_name }}</a>
+                </p>
+
+                {% if post.community %}
+                    <p class="post-community" style="margin: -10px 0 15px 0; font-size: 14px; color: #999999; font-style: italic;">
+                        Сообщество: <a href="{% url 'community' post.community.id %}" style="font-style: normal;">{{ post.community.name }}</a>
+                    </p>
+                {% endif %}
+
+                <p class="post-text">{{ post.text }}</p>
+
+                <div class="post-footer">
+                    <div class="vote-pill" data-post-id="{{ post.id }}">
+                        <button class="vote-btn vote-up {% if post.user_vote|add:'0' == 1 %}active{% endif %}" data-value="1">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                        </button>
+                        <span class="vote-score">{{ post.score }}</span>
+                        <button class="vote-btn vote-down {% if post.user_vote|add:'0' == -1 %}active{% endif %}" data-value="-1">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+                        </button>
+                    </div>
+
+                    <a href="{% url 'post' post.id %}#comments" style="color: #666; text-decoration: none; font-size: 14px; font-weight: 500;">
+                        Комментарии (<span class="comments-count">{{ post.comments_count }}</span>)
+                    </a>
+
+                    <small class="post-date" style="margin-left: auto;">{{ post.created_at }}</small>
+                </div>
+            </article>
+        {% empty %}
+            <div class="card empty">
+                <p>Постов пока нет.</p>
+            </div>
+        {% endfor %}
+    </div>
+
+    <div id="community-loader" style="display: none; padding: 20px; text-align: center;">
+        <div class="loader-spinner"></div>
+    </div>
+
+    <div id="community-sentinel" style="height: 50px; margin-top: 20px;"></div>
+
+    <div id="community-end-message" style="text-align: center; color: #777; display: none; margin-bottom: 20px;">
+        Постов больше нет
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function formatDate(isoString) {
+        const date = new Date(isoString);
+        return date.toLocaleString('ru-RU', {
+            day: 'numeric', month: 'long', year: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+        });
+    }
+
+    function renderPost(post) {
+        const article = document.createElement('article');
+        article.className = 'card post-card post-card--new';
+
+        article.innerHTML = `
+            <h2>
+                <a href="${post.url}" class="post-title-link"></a>
+            </h2>
+            <p class="post-meta" style="margin-bottom: 15px;">
+                <span class="author-label">Автор:</span>
+                <a href="${post.author.url}" class="post-author-link"></a>
+            </p>
+            ${post.community ? `
+                <p class="post-community" style="margin: -10px 0 15px 0; font-size: 14px; color: #999999; font-style: italic;">
+                    Сообщество: <a href="${post.community.url}" class="post-community-link" style="font-style: normal;"></a>
+                </p>
+            ` : ''}
+            <p class="post-text post-text-content"></p>
+            <div class="post-footer">
+                <div class="vote-pill" data-post-id="${post.id}">
+                    <button class="vote-btn vote-up ${post.user_vote === 1 ? 'active' : ''}" data-value="1">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                    </button>
+                    <span class="vote-score">${formatNumber(post.score)}</span>
+                    <button class="vote-btn vote-down ${post.user_vote === -1 ? 'active' : ''}" data-value="-1">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+                    </button>
+                </div>
+                <a href="${post.url}#comments" style="color: #666; text-decoration: none; font-size: 14px; font-weight: 500;">
+                    Комментарии (<span class="comments-count">${formatNumber(post.comments_count)}</span>)
+                </a>
+                <small class="post-date" style="margin-left: auto;">${formatDate(post.created_at)}</small>
+            </div>
+        `;
+
+        article.querySelector('.post-title-link').textContent = post.title;
+        article.querySelector('.post-author-link').textContent = post.author.first_name;
+        article.querySelector('.post-text-content').textContent = post.text;
+
+        if (post.community) {
+            article.querySelector('.post-community-link').textContent = post.community.name;
+        }
+
+        return article;
+    }
+
+    (function() {
+        const communityFeed = document.getElementById('community-feed');
+        const sentinel = document.getElementById('community-sentinel');
+        const endMessage = document.getElementById('community-end-message');
+        const postsContainer = document.getElementById('community-posts-container');
+        const loader = document.getElementById('community-loader');
+
+        if (!communityFeed || !sentinel) return;
+
+        let communityId = communityFeed.dataset.communityId;
+        let cursor = communityFeed.dataset.nextCursor;
+        let hasMore = communityFeed.dataset.hasMore === '1';
+        let loading = false;
+
+        async function loadMore() {
+            if (loading || !hasMore || !cursor) return;
+
+            loading = true;
+            loader.style.display = 'block';
+
+            try {
+                const response = await fetch(`/api/communities/${communityId}/posts/?cursor=${encodeURIComponent(cursor)}`);
+                if (!response.ok) throw new Error("HTTP ошибка: " + response.status);
+
+                const data = await response.json();
+
+                await new Promise(resolve => setTimeout(resolve, 800));
+
+                data.posts.forEach(post => {
+                    const postElement = renderPost(post);
+                    postsContainer.appendChild(postElement);
+                });
+
+                cursor = data.next_cursor;
+                hasMore = data.has_more;
+
+                if (!hasMore) {
+                    observer.disconnect();
+                    endMessage.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Ошибка загрузки постов сообщества:', error);
+            } finally {
+                loading = false;
+                loader.style.display = 'none';
+            }
+        }
+
+        const observer = new IntersectionObserver((entries) => {
+            if (entries[0].isIntersecting) {
+                loadMore();
+            }
+        }, { rootMargin: '100px' });
+
+        if (hasMore && cursor) {
+            observer.observe(sentinel);
+        } else {
+            endMessage.style.display = 'block';
+        }
+    })();
+</script>
+{% endblock %}

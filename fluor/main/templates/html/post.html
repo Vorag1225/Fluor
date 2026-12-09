@@ -3,15 +3,59 @@
 {% block title %}{{ post.title }}{% endblock %}
 {% block body_class %}page-post{% endblock %}
 
+{% block extra_css %}
+{{ block.super }}
+
+        .author-with-avatar { display: inline-flex; align-items: center; gap: 8px; }
+        .author-avatar {
+            width: 30px; height: 30px; flex: 0 0 30px;
+            border-radius: 50%; object-fit: cover;
+            background: #4a90e2; color: #fff;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 12px; font-weight: 700; text-transform: uppercase;
+        }
+
+        .author-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 10px;
+            background-color: #4a90e2;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            line-height: 1.2;
+            margin: 0 8px;
+            vertical-align: middle;
+            box-shadow: 0 2px 6px rgba(74, 144, 226, 0.3);
+        }
+
+{% endblock %}
+
 {% block content %}
 <div class="post-wrapper">
     <article class="card post-card">
         <h1>{{ post.title }}</h1>
 
-        <p class="post-meta">
+        <p class="post-meta" style="margin-bottom: 15px;">
             <span class="author-label">Автор:</span>
-            <a href="{% url 'profile' post.author.id %}">{{ post.author.first_name }}</a>
+            <a class="author-with-avatar" href="{% url 'profile' post.author.id %}">
+                {% if post.author.profile.icon %}
+                    <img class="author-avatar" src="{{ post.author.profile.icon.url }}" alt="Аватар {{ post.author.first_name }}">
+                {% else %}
+                    <span class="author-avatar">{{ post.author.first_name|first|upper }}</span>
+                {% endif %}
+                {{ post.author.first_name }}
+            </a>
         </p>
+
+        {% if post.community %}
+            <p class="post-community" style="margin: -10px 0 15px 0; font-size: 14px; color: #999999; font-style: italic;">
+                Сообщество: <a href="{% url 'community' post.community.id %}" style="font-style: normal;">{{ post.community.name }}</a>
+            </p>
+        {% endif %}
 
         <p class="post-text">{{ post.text }}</p>
 
@@ -61,16 +105,38 @@
     {% endif %}
 
     <section id="comments" class="card" style="margin-top: 20px;">
-        <h2 style="margin-top: 0; margin-bottom: 20px; font-size: 22px;">Комментарии (<span class="comments-count">{{ post.comments_count }}</span>)</h2>
+        <h2 style="margin-top: 0; margin-bottom: 20px; font-size: 22px;">Комментарии (<span class="comments-count">{{ post.comments.count }}</span>)</h2>
 
         <div class="comments-list">
             {% for comment in comments %}
                 <div style="margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid #eef1f4;">
                     <p class="post-meta" style="margin-bottom: 10px;">
-                        <b><a href="{% url 'profile' comment.author.id %}">{{ comment.author.first_name }}</a></b>
+                        <b><a class="author-with-avatar" href="{% url 'profile' comment.author.id %}">
+                            {% if comment.author.profile.icon %}
+                                <img class="author-avatar" src="{{ comment.author.profile.icon.url }}" alt="Аватар {{ comment.author.first_name }}">
+                            {% else %}
+                                <span class="author-avatar">{{ comment.author.first_name|first|upper }}</span>
+                            {% endif %}
+                            {{ comment.author.first_name }}
+                        </a></b>
+
+                        {% if comment.author.id == post.author.id %}
+                            <span class="author-badge">Автор</span>
+                        {% endif %}
+
                         <small class="post-date" style="border: none; padding: 0;">{{ comment.created_at }}</small>
                     </p>
-                    <p class="post-text" style="margin-bottom: 0;">{{ comment.text|linebreaksbr }}</p>
+                    <p class="post-text" style="margin-bottom: 10px;">{{ comment.text|linebreaksbr }}</p>
+
+                    <div class="vote-pill" data-comment-id="{{ comment.id }}">
+                        <button class="vote-btn vote-up {% if comment.user_vote|add:'0' == 1 %}active{% endif %}" data-value="1">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                        </button>
+                        <span class="vote-score">{{ comment.score }}</span>
+                        <button class="vote-btn vote-down {% if comment.user_vote|add:'0' == -1 %}active{% endif %}" data-value="-1">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+                        </button>
+                    </div>
                 </div>
             {% empty %}
                 <p class="empty" style="padding: 10px 0;">Комментариев пока нет. Будьте первым!</p>
