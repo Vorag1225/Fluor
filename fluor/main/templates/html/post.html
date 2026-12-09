@@ -15,6 +15,23 @@
             font-size: 12px; font-weight: 700; text-transform: uppercase;
         }
 
+        .author-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 10px;
+            background-color: #4a90e2;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            line-height: 1.2;
+            margin: 0 8px;
+            vertical-align: middle;
+            box-shadow: 0 2px 6px rgba(74, 144, 226, 0.3);
+        }
+
 {% endblock %}
 
 {% block content %}
@@ -102,6 +119,11 @@
                             {% endif %}
                             {{ comment.author.first_name }}
                         </a></b>
+
+                        {% if comment.author.id == post.author.id %}
+                            <span class="author-badge">Автор</span>
+                        {% endif %}
+
                         <small class="post-date" style="border: none; padding: 0;">{{ comment.created_at }}</small>
                     </p>
                     <p class="post-text" style="margin-bottom: 10px;">{{ comment.text|linebreaksbr }}</p>
