@@ -910,6 +910,7 @@
             </div>
         </div>
     </div>
+
     <script>
         function getCookie(name) {
             let cookieValue = null;
@@ -963,9 +964,6 @@
         const voteConfirmAccept = document.getElementById('vote-confirm-accept');
         const voteConfirmCancel = document.getElementById('vote-confirm-cancel');
         const voteConfirmClose = document.getElementById('vote-confirm-close');
-        const mobileVoteConfirmation = window.matchMedia('(max-width: 768px)').matches
-            && (document.body.classList.contains('page-feed')
-                || document.body.classList.contains('page-profile'));
         let pendingVoteButton = null;
 
         function hideVoteConfirmation() {
@@ -979,14 +977,17 @@
             const currentVote = pill.querySelector('.vote-up.active') ? 1
                 : (pill.querySelector('.vote-down.active') ? -1 : 0);
 
+            const isPost = pill.hasAttribute('data-post-id');
+            const targetText = isPost ? 'эту публикацию' : 'этот комментарий';
+
             if (currentVote === selectedValue) {
-                voteConfirmText.textContent = 'Удалить ваш голос за эту публикацию?';
+                voteConfirmText.textContent = `Удалить ваш голос за ${targetText}?`;
             } else if (currentVote !== 0) {
                 voteConfirmText.textContent = 'Изменить ваш голос на противоположный?';
             } else {
                 voteConfirmText.textContent = selectedValue === 1
-                    ? 'Добавить положительный голос за эту публикацию?'
-                    : 'Добавить отрицательный голос за эту публикацию?';
+                    ? `Добавить положительный голос за ${targetText}?`
+                    : `Добавить отрицательный голос за ${targetText}?`;
             }
 
             pendingVoteButton = button;
@@ -994,7 +995,7 @@
             voteConfirmAccept.focus();
         }
 
-        async function sendVote(button) {
+        async function sendPostVote(button) {
             const votePill = button.closest('.vote-pill');
             if (!votePill || votePill.classList.contains('loading')) return;
 
@@ -1027,13 +1028,55 @@
                 upBtn.classList.remove('active');
                 downBtn.classList.remove('active');
 
-                const currentVote = parseInt(data.value, 10);
-                if (currentVote === 1) {
+                if (data.value === 1) {
                     upBtn.classList.add('active');
-                } else if (currentVote === -1) {
+                } else if (data.value === -1) {
                     downBtn.classList.add('active');
                 }
             } catch (err) {
+                document.getElementById('error-message-text').innerText = 'Ошибка сети. Проверьте подключение.';
+                showModal('error-modal');
+            } finally {
+                votePill.classList.remove('loading');
+            }
+        }
+
+        async function sendCommentVote(button) {
+            const votePill = button.closest('.vote-pill');
+            if (!votePill || votePill.classList.contains('loading')) return;
+
+            votePill.classList.add('loading');
+            const commentId = votePill.dataset.commentId;
+            const value = parseInt(button.dataset.value, 10);
+
+            try {
+                const response = await fetch(`/api/comments/${commentId}/vote/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrftoken
+                    },
+                    body: JSON.stringify({ value: value }),
+                    credentials: 'same-origin'
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || data.error) {
+                    document.getElementById('error-message-text').innerText = data.error || 'Ошибка при голосовании';
+                    showModal('error-modal');
+                    return;
+                }
+
+                votePill.querySelector('.vote-score').innerText = formatNumber(data.score);
+                const upBtn = votePill.querySelector('.vote-up');
+                const downBtn = votePill.querySelector('.vote-down');
+                upBtn.classList.remove('active');
+                downBtn.classList.remove('active');
+
+                if (data.value === 1) upBtn.classList.add('active');
+                if (data.value === -1) downBtn.classList.add('active');
+            } catch (error) {
                 document.getElementById('error-message-text').innerText = 'Ошибка сети. Проверьте подключение.';
                 showModal('error-modal');
             } finally {
@@ -1047,26 +1090,37 @@
 
             e.preventDefault();
 
+            const votePill = btn.closest('.vote-pill');
+            if (!votePill || votePill.classList.contains('loading')) return;
+
             if (!isAuthenticated) {
                 showModal('auth-modal');
                 return;
             }
 
-            const votePill = btn.closest('.vote-pill');
-            if (!votePill || votePill.classList.contains('loading')) return;
-
-            if (mobileVoteConfirmation) {
+            if (window.matchMedia('(max-width: 768px)').matches) {
                 showVoteConfirmation(btn);
                 return;
             }
 
-            sendVote(btn);
+            if (votePill.hasAttribute('data-post-id')) {
+                sendPostVote(btn);
+            } else if (votePill.hasAttribute('data-comment-id')) {
+                sendCommentVote(btn);
+            }
         });
 
         voteConfirmAccept.addEventListener('click', async () => {
             const button = pendingVoteButton;
             hideVoteConfirmation();
-            if (button) await sendVote(button);
+            if (button) {
+                const votePill = button.closest('.vote-pill');
+                if (votePill.hasAttribute('data-post-id')) {
+                    await sendPostVote(button);
+                } else if (votePill.hasAttribute('data-comment-id')) {
+                    await sendCommentVote(button);
+                }
+            }
         });
 
         voteConfirmCancel.addEventListener('click', hideVoteConfirmation);
@@ -1087,58 +1141,8 @@
             document.querySelectorAll('.comments-count').forEach(el => {
                 el.innerText = formatNumber(el.innerText);
             });
-
-            document.querySelectorAll('.vote-pill[data-post-id]').forEach(pill => {
-                const postId   = pill.dataset.postId;
-                const upBtn    = pill.querySelector('.vote-up');
-                const downBtn  = pill.querySelector('.vote-down');
-                const scoreEl  = pill.querySelector('.vote-score');
-
-                async function sendVote(value) {
-                    if (!isAuthenticated) {
-                        showModal('auth-modal');
-                        return;
-                    }
-
-                    if (pill.classList.contains('loading')) return;
-                    pill.classList.add('loading');
-
-                    try {
-                        const response = await fetch(`/api/posts/${postId}/vote/`, {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'X-CSRFToken': csrftoken
-                            },
-                            body: JSON.stringify({ value: value }),
-                            credentials: 'same-origin'
-                        });
-
-                        const data = await response.json();
-
-                        if (!response.ok || data.error) {
-                            console.error('[post vote]', data.error || response.statusText);
-                            return;
-                        }
-
-                        scoreEl.textContent = formatNumber(data.score);
-                        upBtn.classList.remove('active');
-                        downBtn.classList.remove('active');
-                        if (data.value === 1)  upBtn.classList.add('active');
-                        if (data.value === -1) downBtn.classList.add('active');
-                    } catch (err) {
-                        console.error('[post vote] network error:', err);
-                    } finally {
-                        pill.classList.remove('loading');
-                    }
-                }
-
-                upBtn.addEventListener('click', () => sendVote(1));
-                downBtn.addEventListener('click', () => sendVote(-1));
-            });
         });
     </script>
-
 
     <script>
         function toggleMobileNav(event) {
