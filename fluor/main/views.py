@@ -64,7 +64,7 @@ def post_view(request, id):
         Comment.objects.get_user_vote(request.user)
         .filter(post=post)
         .select_related('author', 'author__profile')
-        .order_by('created_at')
+        .order_by('-created_at')
     )
 
     query_comment_id = _parse_comment_id(request.GET.get('comment'))
