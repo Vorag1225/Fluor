@@ -15,6 +15,23 @@
             font-size: 12px; font-weight: 700; text-transform: uppercase;
         }
 
+        .comment-item { margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid #eef1f4; scroll-margin-top: 90px; }
+
+        /* Комментарий, на который ведёт ссылка ?comment=<id> */
+        .linked-comment { margin-bottom: 25px; padding: 14px 16px 6px; border: 1px solid #b9d4f5; border-radius: 10px; background-color: #f2f8ff; }
+        .linked-comment__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #4a90e2; }
+        .linked-comment__head a { font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+        .linked-comment .comment-item { margin-bottom: 0; padding-bottom: 10px; border-bottom: none; }
+        .linked-comment .comment-item--highlighted { animation: linked-comment-flash 2.4s ease-out; }
+        .comments-subtitle { margin: 0 0 15px 0; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #999999; }
+        @keyframes linked-comment-flash {
+            0%   { box-shadow: 0 0 0 6px rgba(74, 144, 226, 0.35); border-radius: 8px; }
+            100% { box-shadow: 0 0 0 6px rgba(74, 144, 226, 0); border-radius: 8px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .linked-comment .comment-item--highlighted { animation: none; }
+        }
+
         .author-badge {
             display: inline-flex;
             align-items: center;
@@ -70,6 +87,9 @@
                 </button>
             </div>
 
+            {% url 'post' post.id as post_share_path %}
+            {% include 'html/_share_button.html' with path=post_share_path title=post.title %}
+
             <small class="post-date" style="margin-left: auto;">{{ post.created_at }}</small>
         </div>
     </article>
@@ -107,43 +127,40 @@
     <section id="comments" class="card" style="margin-top: 20px;">
         <h2 style="margin-top: 0; margin-bottom: 20px; font-size: 22px;">Комментарии (<span class="comments-count">{{ post.comments.count }}</span>)</h2>
 
+        {% if query_comment %}
+            <div class="linked-comment" id="linked-comment">
+                <div class="linked-comment__head">
+                    <span>Комментарий по ссылке</span>
+                    <a class="link-accent" href="{% url 'post' post.id %}#comments">Открыть без выделения</a>
+                </div>
+                {% include 'html/_comment.html' with comment=query_comment highlighted=True %}
+            </div>
+            {% if comments %}<h3 class="comments-subtitle">Остальные комментарии</h3>{% endif %}
+        {% endif %}
+
         <div class="comments-list">
             {% for comment in comments %}
-                <div style="margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid #eef1f4;">
-                    <p class="post-meta" style="margin-bottom: 10px;">
-                        <b><a class="author-with-avatar" href="{% url 'profile' comment.author.id %}">
-                            {% if comment.author.profile.icon %}
-                                <img class="author-avatar" src="{{ comment.author.profile.icon.url }}" alt="Аватар {{ comment.author.first_name }}">
-                            {% else %}
-                                <span class="author-avatar">{{ comment.author.first_name|first|upper }}</span>
-                            {% endif %}
-                            {{ comment.author.first_name }}
-                        </a></b>
-
-                        {% if comment.author.id == post.author.id %}
-                            <span class="author-badge">Автор</span>
-                        {% endif %}
-
-                        <small class="post-date" style="border: none; padding: 0;">{{ comment.created_at }}</small>
-                    </p>
-                    <p class="post-text" style="margin-bottom: 10px;">{{ comment.text|linebreaksbr }}</p>
-
-                    <div class="vote-pill" data-comment-id="{{ comment.id }}">
-                        <button class="vote-btn vote-up {% if comment.user_vote|add:'0' == 1 %}active{% endif %}" data-value="1">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-                        </button>
-                        <span class="vote-score">{{ comment.score }}</span>
-                        <button class="vote-btn vote-down {% if comment.user_vote|add:'0' == -1 %}active{% endif %}" data-value="-1">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
-                        </button>
-                    </div>
-                </div>
+                {% include 'html/_comment.html' with comment=comment %}
             {% empty %}
-                <p class="empty" style="padding: 10px 0;">Комментариев пока нет. Будьте первым!</p>
+                {% if not query_comment %}
+                    <p class="empty" style="padding: 10px 0;">Комментариев пока нет. Будьте первым!</p>
+                {% endif %}
             {% endfor %}
         </div>
     </section>
 
     <a class="btn btn--inline" href="{% url 'main' %}">Назад в ленту</a>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+{% if query_comment %}
+<script>
+    // Ссылка вида /posts/<id>/?comment=<id>: прокручиваем к выделенному комментарию
+    document.addEventListener('DOMContentLoaded', () => {
+        const el = document.getElementById('comment-{{ query_comment.id }}');
+        if (el) el.scrollIntoView({ block: 'center' });
+    });
+</script>
+{% endif %}
 {% endblock %}

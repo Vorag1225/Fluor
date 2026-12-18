@@ -75,6 +75,7 @@
                     <a href="{% url 'post' post.id %}#comments" style="color: #666; text-decoration: none; font-size: 14px; font-weight: 500;">
                         Комментарии (<span class="comments-count">{{ post.comments_count }}</span>)
                     </a>
+                    {% url 'post' post.id as share_path %}{% include 'html/_share_button.html' with path=share_path title=post.title %}
 
                     <small class="post-date" style="margin-left: auto;">{{ post.created_at }}</small>
                 </div>
@@ -139,11 +140,13 @@
                 <a href="${post.url}#comments" style="color: #666; text-decoration: none; font-size: 14px; font-weight: 500;">
                     Комментарии (<span class="comments-count">${formatNumber(post.comments_count)}</span>)
                 </a>
+                ${shareButtonHtml(post.url)}
                 <small class="post-date" style="margin-left: auto;">${formatDate(post.created_at)}</small>
             </div>
         `;
 
         article.querySelector('.post-title-link').textContent = post.title;
+        article.querySelector('.share-btn').dataset.shareTitle = post.title;
         article.querySelector('.post-author-link').textContent = post.author.first_name;
         article.querySelector('.post-text-content').textContent = post.text;
 

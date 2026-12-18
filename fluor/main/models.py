@@ -183,7 +183,7 @@ class Comment(models.Model):
         return f'{self.author} → {self.post}: {self.text[:30]}'
 
     def get_absolute_url(self):
-        return reverse('post',kwargs={'id': self.post.id},query={'comment':self.id})
+        return reverse('post',kwargs={'id': self.post_id},query={'comment':self.id})
 
 class VoteComment(models.Model):
     class Value(models.IntegerChoices):                       # Варианты голосов

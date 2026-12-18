@@ -47,20 +47,32 @@ def feed_api(request):
         "next_cursor": page['next_cursor'],
     })
 
+def _parse_comment_id(raw):
+    """Безопасно превращает ?comment=<id> в int; при мусоре возвращает None."""
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        return None
+    return value if 0 < value < 2**63 else None
+
+
 def post_view(request, id):
     post = get_object_or_404(Post.objects.get_user_vote(request.user), id=id)
-    context = {'post' : post}
-    query_comment = request.GET.get('comment')
-    if query_comment:
-        try:
-            comment = Comment.objects.filter(post_id=id).get(id=query_comment)
-            if comment:
-                context['query_comment'] = comment
-                comments = Comment.objects.filter(~Q(id=query_comment),post=post,).order_by('-created_at')
-        except:
-            comments = Comment.objects.filter(post=post).order_by('created_at')
-    else:
-        comments = Comment.objects.filter(post=post).order_by('created_at')
+    context = {'post': post}
+
+    comments = (
+        Comment.objects.get_user_vote(request.user)
+        .filter(post=post)
+        .select_related('author', 'author__profile')
+        .order_by('created_at')
+    )
+
+    query_comment_id = _parse_comment_id(request.GET.get('comment'))
+    if query_comment_id is not None:
+        query_comment = comments.filter(id=query_comment_id).first()
+        if query_comment is not None:
+            context['query_comment'] = query_comment
+            comments = comments.exclude(id=query_comment.id)
 
     if request.method == 'POST':
         # Комментировать могут только авторизованные пользователи

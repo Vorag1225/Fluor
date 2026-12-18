@@ -231,6 +231,77 @@
             .navbar__list { padding: 0 12px; }
         }
 
+
+        /* ===== Кнопка и меню «Поделиться» ===== */
+        .share-btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: none; border: none; padding: 4px 6px; margin: 0;
+            font: inherit; font-size: 14px; font-weight: 500; color: #666666;
+            cursor: pointer; border-radius: 8px;
+            transition: color 0.2s, background-color 0.2s;
+        }
+        .share-btn:hover, .share-btn[aria-expanded="true"] { color: #4a90e2; background-color: #eef4fc; }
+        .share-btn:focus-visible { outline: 2px solid #4a90e2; outline-offset: 2px; }
+        .comment-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+        .share-backdrop { position: fixed; inset: 0; z-index: 1090; display: none; background: transparent; }
+        .share-backdrop.is-open { display: block; }
+
+        .share-menu {
+            position: fixed; z-index: 1100; width: 260px; max-width: calc(100vw - 16px);
+            background: #ffffff; border: 1px solid #e0e6ed; border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18); padding: 6px;
+            opacity: 0; visibility: hidden; pointer-events: none;
+            transform: translateY(-4px); transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
+        }
+        .share-menu.is-open { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
+        .share-menu__title { padding: 8px 10px 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #999999; }
+        .share-menu__sep { height: 1px; background: #eef1f4; margin: 4px 6px; }
+        .share-menu__item {
+            display: flex; align-items: center; gap: 12px; width: 100%;
+            background: none; border: none; border-radius: 8px; padding: 9px 10px;
+            font: inherit; font-size: 15px; color: #333333; text-align: left; cursor: pointer;
+        }
+        .share-menu__item[hidden] { display: none; }
+        .share-menu__item:hover, .share-menu__item:focus-visible { background: #f2f6fb; outline: none; }
+        .share-menu__icon {
+            flex: 0 0 28px; width: 28px; height: 28px; border-radius: 50%;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 11px; font-weight: 700; color: #ffffff; background: #6c757d; line-height: 1;
+        }
+        .share-menu__icon--telegram { background: #229ed9; }
+        .share-menu__icon--whatsapp { background: #25d366; }
+        .share-menu__icon--max { background: linear-gradient(135deg, #3d8bff, #8a4dff); }
+        .share-menu__icon--x { background: #000000; }
+        .share-menu__icon--copy { background: #4a90e2; }
+
+        .share-toast {
+            position: fixed; left: 50%; bottom: 28px; z-index: 1200;
+            transform: translate(-50%, 12px); max-width: calc(100vw - 32px);
+            background: #2a3236; color: #ffffff; padding: 10px 18px; border-radius: 20px;
+            font-size: 14px; opacity: 0; pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+        .share-toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+
+        @media (max-width: 480px) {
+            .post-footer > .share-btn { font-size: 13px; }
+            /* На телефоне меню выезжает снизу, как «шторка» */
+            .share-backdrop.is-open { background: rgba(0, 0, 0, 0.45); }
+            .share-menu {
+                left: 0 !important; right: 0 !important; top: auto !important; bottom: 0;
+                width: 100%; max-width: 100%; border-radius: 16px 16px 0 0;
+                padding: 8px 8px calc(12px + env(safe-area-inset-bottom, 0px));
+                transform: translateY(100%);
+            }
+            .share-menu.is-open { transform: none; }
+            .share-menu__item { padding: 12px 10px; }
+            .share-toast { bottom: 90px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .share-menu, .share-toast { transition: none; }
+        }
+
         {% block extra_css %}
         .feed-wrapper, .post-wrapper, .profile-wrapper { width: 100%; max-width: 720px; }
         .feed-title { margin: 0 0 20px 0; font-size: 28px; line-height: 1.3; color: #333333; text-align: left; }
@@ -911,6 +982,27 @@
         </div>
     </div>
 
+    <div id="share-backdrop" class="share-backdrop"></div>
+    <div id="share-menu" class="share-menu" role="menu" aria-label="Поделиться" aria-hidden="true">
+        <div class="share-menu__title">Поделиться</div>
+        <button type="button" class="share-menu__item" role="menuitem" data-share-action="copy">
+            <span class="share-menu__icon share-menu__icon--copy" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+            </span>
+            Скопировать ссылку
+        </button>
+        <button type="button" class="share-menu__item" role="menuitem" data-share-action="native" hidden>
+            <span class="share-menu__icon" aria-hidden="true">&middot;&middot;&middot;</span>
+            Другие приложения…
+        </button>
+        <div class="share-menu__sep"></div>
+        <button type="button" class="share-menu__item" role="menuitem" data-share-target="telegram"><span class="share-menu__icon share-menu__icon--telegram" aria-hidden="true">TG</span>Telegram</button>
+        <button type="button" class="share-menu__item" role="menuitem" data-share-target="whatsapp"><span class="share-menu__icon share-menu__icon--whatsapp" aria-hidden="true">WA</span>WhatsApp</button>
+        <button type="button" class="share-menu__item" role="menuitem" data-share-target="max"><span class="share-menu__icon share-menu__icon--max" aria-hidden="true">M</span>MAX</button>
+        <button type="button" class="share-menu__item" role="menuitem" data-share-target="x"><span class="share-menu__icon share-menu__icon--x" aria-hidden="true">X</span>X (Twitter)</button>
+    </div>
+    <div id="share-toast" class="share-toast" role="status" aria-live="polite"></div>
+
     <script>
         function getCookie(name) {
             let cookieValue = null;
@@ -1183,6 +1275,161 @@
                 }
             }
         });
+    </script>
+
+    <script>
+        /* ===== «Поделиться» ===== */
+        // HTML кнопки для постов, которые рисуются на лету из JSON (лента, профиль, сообщество)
+        function shareButtonHtml(path) {
+            return `<button type="button" class="share-btn" data-share-path="${path}" aria-haspopup="dialog" aria-label="Поделиться">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+                <span>Поделиться</span>
+            </button>`;
+        }
+
+        (function () {
+            const menu = document.getElementById('share-menu');
+            const backdrop = document.getElementById('share-backdrop');
+            const toast = document.getElementById('share-toast');
+            const nativeItem = menu.querySelector('[data-share-action="native"]');
+            let current = null;      // { button, url, title }
+            let toastTimer = null;
+
+            // Ссылка строится от адреса, с которого открыта страница, — подстроится под IP, домен и порт сама
+            function absoluteUrl(path) {
+                return new URL(path, window.location.origin).href;
+            }
+
+            // Web Share API есть только в безопасном контексте (https / localhost) и на части устройств
+            if (typeof navigator.share === 'function') nativeItem.hidden = false;
+
+            const enc = encodeURIComponent;
+            const targets = {
+                telegram: (u, t) => `https://t.me/share/url?url=${enc(u)}&text=${enc(t)}`,
+                whatsapp: (u, t) => `https://wa.me/?text=${enc(t + '\n' + u)}`,
+                max:      (u, t) => `https://max.ru/:share?text=${enc(t + '\n' + u)}`,
+                vk:       (u, t) => `https://vk.com/share.php?url=${enc(u)}&title=${enc(t)}`,
+                x:        (u, t) => `https://twitter.com/intent/tweet?url=${enc(u)}&text=${enc(t)}`,
+            };
+
+            function showToast(text) {
+                toast.textContent = text;
+                toast.classList.add('is-visible');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 2200);
+            }
+
+            async function copyText(text) {
+                if (navigator.clipboard && window.isSecureContext) {
+                    try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* пробуем запасной способ */ }
+                }
+                // Запасной способ: на http://192.168.x.x navigator.clipboard недоступен
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.setAttribute('readonly', '');
+                ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+                document.body.appendChild(ta);
+                ta.select();
+                ta.setSelectionRange(0, text.length);
+                let ok = false;
+                try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+                ta.remove();
+                return ok;
+            }
+
+            function placeMenu(button) {
+                if (window.matchMedia('(max-width: 480px)').matches) {
+                    menu.style.left = menu.style.top = '';
+                    return;
+                }
+                const gap = 6, margin = 8;
+                const r = button.getBoundingClientRect();
+                const w = menu.offsetWidth, h = menu.offsetHeight;
+                let left = Math.min(Math.max(margin, r.left), window.innerWidth - w - margin);
+                let top = r.bottom + gap;
+                if (top + h > window.innerHeight - margin) {
+                    top = Math.max(margin, r.top - h - gap);   // не помещается снизу — открываем вверх
+                }
+                menu.style.left = left + 'px';
+                menu.style.top = top + 'px';
+            }
+
+            function openMenu(button) {
+                const path = button.dataset.sharePath;
+                if (!path) return;
+                current = {
+                    button,
+                    url: absoluteUrl(path),
+                    title: button.dataset.shareTitle || document.title,
+                };
+                button.setAttribute('aria-expanded', 'true');
+                menu.classList.add('is-open');
+                backdrop.classList.add('is-open');
+                menu.setAttribute('aria-hidden', 'false');
+                placeMenu(button);
+                const first = menu.querySelector('.share-menu__item:not([hidden])');
+                if (first) first.focus({ preventScroll: true });
+            }
+
+            function closeMenu(returnFocus) {
+                if (!current) return;
+                const btn = current.button;
+                menu.classList.remove('is-open');
+                backdrop.classList.remove('is-open');
+                menu.setAttribute('aria-hidden', 'true');
+                btn.setAttribute('aria-expanded', 'false');
+                current = null;
+                if (returnFocus) btn.focus({ preventScroll: true });
+            }
+
+            // Делегирование: работает и для постов, которые подгрузились позже (бесконечная лента)
+            document.addEventListener('click', async (e) => {
+                const shareBtn = e.target.closest('.share-btn');
+                if (shareBtn) {
+                    e.preventDefault();
+                    const same = current && current.button === shareBtn;
+                    closeMenu(false);
+                    if (!same) openMenu(shareBtn);
+                    return;
+                }
+
+                if (e.target === backdrop) { closeMenu(false); return; }
+
+                const item = e.target.closest('#share-menu .share-menu__item');
+                if (!item || !current) return;
+                const { url, title } = current;
+
+                if (item.dataset.shareAction === 'copy') {
+                    closeMenu(true);
+                    const ok = await copyText(url);
+                    showToast(ok ? 'Ссылка скопирована' : 'Не удалось скопировать ссылку');
+                } else if (item.dataset.shareAction === 'native') {
+                    closeMenu(true);
+                    try { await navigator.share({ title, text: title, url }); } catch (err) { /* пользователь закрыл окно */ }
+                } else if (item.dataset.shareTarget) {
+                    const build = targets[item.dataset.shareTarget];
+                    closeMenu(true);
+                    if (build) window.open(build(url, title), '_blank', 'noopener,noreferrer');
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (!current) return;
+                if (e.key === 'Escape') { closeMenu(true); return; }
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    const items = Array.from(menu.querySelectorAll('.share-menu__item:not([hidden])'));
+                    const i = items.indexOf(document.activeElement);
+                    const next = e.key === 'ArrowDown' ? (i + 1) % items.length : (i - 1 + items.length) % items.length;
+                    items[next].focus();
+                }
+            });
+
+            window.addEventListener('resize', () => closeMenu(false));
+            window.addEventListener('scroll', () => {
+                if (current && !window.matchMedia('(max-width: 480px)').matches) closeMenu(false);
+            }, { passive: true });
+        })();
     </script>
 
     {% block extra_js %}{% endblock %}

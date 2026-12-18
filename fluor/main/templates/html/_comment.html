@@ -1,0 +1,36 @@
+{# Карточка комментария. Параметры: comment, post, highlighted (необязательно) #}
+<div id="comment-{{ comment.id }}" class="comment-item{% if highlighted %} comment-item--highlighted{% endif %}">
+    <p class="post-meta" style="margin-bottom: 10px;">
+        <b><a class="author-with-avatar" href="{% url 'profile' comment.author.id %}">
+            {% if comment.author.profile.icon %}
+                <img class="author-avatar" src="{{ comment.author.profile.icon.url }}" alt="Аватар {{ comment.author.first_name }}">
+            {% else %}
+                <span class="author-avatar">{{ comment.author.first_name|first|upper }}</span>
+            {% endif %}
+            {{ comment.author.first_name }}
+        </a></b>
+
+        {% if comment.author.id == post.author.id %}
+            <span class="author-badge">Автор</span>
+        {% endif %}
+
+        <small class="post-date" style="border: none; padding: 0;">{{ comment.created_at }}</small>
+    </p>
+    <p class="post-text" style="margin-bottom: 10px;">{{ comment.text|linebreaksbr }}</p>
+
+    <div class="comment-actions">
+        <div class="vote-pill" data-comment-id="{{ comment.id }}">
+            <button class="vote-btn vote-up {% if comment.user_vote|add:'0' == 1 %}active{% endif %}" data-value="1">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+            </button>
+            <span class="vote-score">{{ comment.score }}</span>
+            <button class="vote-btn vote-down {% if comment.user_vote|add:'0' == -1 %}active{% endif %}" data-value="-1">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+            </button>
+        </div>
+
+        {% with share_title="Комментарий "|add:comment.author.first_name|add:" к посту «"|add:post.title|add:"»" %}
+            {% include 'html/_share_button.html' with path=comment.get_absolute_url title=share_title %}
+        {% endwith %}
+    </div>
+</div>
