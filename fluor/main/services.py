@@ -11,7 +11,7 @@ from .models import *
 @transaction.atomic
 def post_vote(user,post_id,sel_value):
     if sel_value not in (-1, 1):
-        raise ValueError("Недопустимое значение для оценки")
+        raise ValueError("Invalid vote value")
 
     post = Post._base_manager.select_for_update().get(pk=post_id)
 
@@ -44,7 +44,7 @@ def post_vote(user,post_id,sel_value):
 @transaction.atomic
 def comment_vote(user,comment_id,sel_value):
     if sel_value not in (-1, 1):
-        raise ValueError("Недопустимое значение для оценки")
+        raise ValueError("Invalid vote value")
 
     comment = Comment._base_manager.select_for_update().get(pk=comment_id)
 
@@ -88,9 +88,9 @@ def decode_cursor(cursor):
     try:
         pk = int(cursor)
     except (TypeError, ValueError):
-        raise InvalidCursor("Некорректный курсор")
+        raise InvalidCursor("Invalid cursor")
     if pk < 1:
-        raise InvalidCursor("Некорректный курсор")
+        raise InvalidCursor("Invalid cursor")
     return pk
 
 
@@ -102,9 +102,9 @@ def get_page_size(raw_limit=None):
     try:
         limit = int(raw_limit)
     except (TypeError, ValueError):
-        raise ValueError("limit должен быть целым числом")
+        raise ValueError("limit must be an integer")
     if limit < 1:
-        raise ValueError("limit должен быть больше 0")
+        raise ValueError("limit must be greater than 0")
     return limit
 
 
@@ -168,3 +168,5 @@ def create_community(user, name, description=''):
     community = Community.objects.create(name=name, description=description, creator=user)
     CommunityMember.objects.create(community=community, user=user)
     return community
+
+

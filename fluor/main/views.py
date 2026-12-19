@@ -64,7 +64,7 @@ def post_view(request, id):
         Comment.objects.get_user_vote(request.user)
         .filter(post=post)
         .select_related('author', 'author__profile')
-        .order_by('-created_at')
+        .order_by('created_at')
     )
 
     query_comment_id = _parse_comment_id(request.GET.get('comment'))
@@ -119,7 +119,7 @@ class RegistrationUser(CreateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['title'] = 'Регистрация'
+        context['title'] = 'Sign up'
         return context
 
     def form_valid(self, form):
@@ -134,7 +134,7 @@ class LoginUser(LoginView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['title'] = 'Авторизация'
+        context['title'] = 'Log in'
         return context
 
 def logout_user(request):
@@ -163,7 +163,7 @@ def profile_view(request, id):
 def user_posts_api(request, id):
     """GET /api/users/<id>/posts/?cursor=<next_cursor>&limit=<n> — следующая порция постов пользователя."""
     if not User.objects.filter(id=id).exists():
-        return JsonResponse({"error": "Пользователь не найден"}, status=404)
+        return JsonResponse({"error": "User not found"}, status=404)
     try:
         page = get_feed_page(
             request.user,
@@ -237,7 +237,7 @@ def community_view(request, id):
 def community_posts_api(request, id):
     """GET /api/communities/<id>/posts/?cursor=<next_cursor>&limit=<n> — следующая порция постов сообщества."""
     if not Community.objects.filter(id=id).exists():
-        return JsonResponse({"error": "Сообщество не найдено"}, status=404)
+        return JsonResponse({"error": "Community not found"}, status=404)
     try:
         page = get_feed_page(
             request.user,
@@ -273,7 +273,7 @@ def leave_community_view(request, id):
 
 def error_404_view(request, exception):
     context = {
-        'message': 'Похоже, страница, которую вы ищете, не существует...',
+        'message': 'It looks like the page you are looking for does not exist...',
         'error_code': '404 - Not Found',
     }
 
@@ -305,25 +305,25 @@ def edit_profile(request):
 def post_vote_api(request,post_id):
     if not request.user.is_authenticated:
         return JsonResponse(
-            {"error":"Пользователь не авторизован"},
+            {"error":"User is not authenticated"},
             status=401
         )
     try:
         data = json.loads(request.body)
     except:
         return JsonResponse(
-            {"error":"Некорректный JSON"},
+            {"error":"Invalid JSON"},
             status=400
         )
     value = data.get('value')
     if type(value) != int or value not in (-1,1):
         return JsonResponse(
-            {"error":"Неправильное значение для value"},
+            {"error":"Invalid value for value"},
             status=400
         )
     if not Post.objects.filter(id=post_id).exists():
         return JsonResponse(
-            {"error":"Указанного поста не существует"},
+            {"error":"The specified post does not exist"},
             status=404
         )
     try:
@@ -342,25 +342,25 @@ def post_vote_api(request,post_id):
 def comment_vote_api(request,comment_id):
     if not request.user.is_authenticated:
         return JsonResponse(
-            {"error":"Пользователь не авторизован"},
+            {"error":"User is not authenticated"},
             status=401
         )
     try:
         data = json.loads(request.body)
     except:
         return JsonResponse(
-            {"error":"Некорректный JSON"},
+            {"error":"Invalid JSON"},
             status=400
         )
     value = data.get('value')
     if type(value) != int or value not in (-1,1):
         return JsonResponse(
-            {"error":"Неправильное значение для value"},
+            {"error":"Invalid value for value"},
             status=400
         )
     if not Comment.objects.filter(id=comment_id).exists():
         return JsonResponse(
-            {"error":"Указанного поста не существует"},
+            {"error":"The specified post does not exist"},
             status=404
         )
     try:
@@ -374,3 +374,5 @@ def comment_vote_api(request,comment_id):
         "score": result["score"],
         "value": result["value"]
     })
+
+

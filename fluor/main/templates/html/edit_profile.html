@@ -1,6 +1,6 @@
 {% extends 'html/main_base.html' %}
 
-{% block title %}Изменение профиля – Поток{% endblock %}
+{% block title %}Edit profile – Fluor{% endblock %}
 
 {% block body_class %}page-edit-profile{% endblock %}
 
@@ -162,13 +162,13 @@
 {% block content %}
 <div class="edit-profile-wrapper">
     <section class="card edit-profile-card">
-        <h1 class="edit-profile-title">Изменение профиля</h1>
+        <h1 class="edit-profile-title">Edit profile</h1>
         <p class="edit-profile-subtitle">
-            Обновите информацию о себе и изображение профиля.
+            Update your information and profile picture.
         </p>
 
         <div id="success-alert" role="alert">
-            Изменения успешно применены!
+            Changes saved successfully!
         </div>
 
         <form method="POST" enctype="multipart/form-data" novalidate id="edit-profile-form">
@@ -196,15 +196,15 @@
 
                 {% if form.instance.icon %}
                     <div class="current-avatar">
-                        <img id="avatar-preview" src="{{ form.instance.icon.url }}" alt="Текущий аватар">
-                        <span class="current-avatar-caption">Текущее изображение профиля</span>
+                        <img id="avatar-preview" src="{{ form.instance.icon.url }}" alt="Current avatar">
+                        <span class="current-avatar-caption">Current profile picture</span>
                     </div>
                 {% endif %}
 
                 {{ form.icon }}
-                <span class="field-help">После выбора файла здесь сразу появится его предварительный просмотр.</span>
+                <span class="field-help">A preview will appear here right after you select a file.</span>
                 <span class="field-help">
-                    JPG, PNG или WEBP. Максимальный размер – 10 МБ.
+                    JPG, PNG or WEBP. Maximum size – 10 MB.
                 </span>
                 {% if form.icon.errors %}
                     {{ form.icon.errors }}
@@ -212,7 +212,7 @@
             </div>
 
             <div class="form-actions">
-                <button type="submit" class="btn">Сохранить изменения</button>
+                <button type="submit" class="btn">Save changes</button>
             </div>
         </form>
     </section>
@@ -247,10 +247,10 @@ document.addEventListener('DOMContentLoaded', function () {
             container.className = 'current-avatar';
             preview = document.createElement('img');
             preview.id = 'avatar-preview';
-            preview.alt = 'Предварительный просмотр нового аватара';
+            preview.alt = 'Preview of the new avatar';
             const caption = document.createElement('span');
             caption.className = 'current-avatar-caption';
-            caption.textContent = 'Новое изображение (предпросмотр)';
+            caption.textContent = 'New image (preview)';
             container.append(preview, caption);
             fileInput.parentNode.insertBefore(container, fileInput);
         }
@@ -264,3 +264,4 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 {% endblock %}
+

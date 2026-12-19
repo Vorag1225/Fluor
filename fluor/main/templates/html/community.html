@@ -15,31 +15,31 @@
             <p class="description">{{ community.description }}</p>
         {% endif %}
         <span class="community-meta">
-            Участников: {{ community.members_count }}
-            {% if community.creator %}· Создатель: <a class="link-accent" href="{% url 'profile' community.creator.id %}">{{ community.creator.first_name }}</a>{% endif %}
+            Members: {{ community.members_count }}
+            {% if community.creator %}· Creator: <a class="link-accent" href="{% url 'profile' community.creator.id %}">{{ community.creator.first_name }}</a>{% endif %}
         </span>
 
         <div class="community-actions">
             {% if user.is_authenticated %}
                 {% if is_member %}
-                    <a class="btn btn--small" href="{% url 'create_post' %}?community={{ community.id }}">Написать пост</a>
+                    <a class="btn btn--small" href="{% url 'create_post' %}?community={{ community.id }}">Write a post</a>
                     <form method="post" action="{% url 'leave_community' community.id %}">
                         {% csrf_token %}
-                        <button type="submit" class="btn btn--small btn--secondary">Покинуть</button>
+                        <button type="submit" class="btn btn--small btn--secondary">Leave</button>
                     </form>
                 {% else %}
                     <form method="post" action="{% url 'join_community' community.id %}">
                         {% csrf_token %}
-                        <button type="submit" class="btn btn--small">Вступить</button>
+                        <button type="submit" class="btn btn--small">Join</button>
                     </form>
                 {% endif %}
             {% else %}
-                <a class="btn btn--small" href="{% url 'login' %}?next={{ request.path }}">Войдите, чтобы вступить</a>
+                <a class="btn btn--small" href="{% url 'login' %}?next={{ request.path }}">Log in to join</a>
             {% endif %}
         </div>
     </div>
 
-    <h1 class="feed-title">Посты</h1>
+    <h1 class="feed-title">Posts</h1>
 
     <div id="community-posts-container">
         {% for post in posts %}
@@ -49,13 +49,13 @@
                 </h2>
 
                 <p class="post-meta" style="margin-bottom: 15px;">
-                    <span class="author-label">Автор:</span>
+                    <span class="author-label">Author:</span>
                     <a href="{% url 'profile' post.author.id %}">{{ post.author.first_name }}</a>
                 </p>
 
                 {% if post.community %}
                     <p class="post-community" style="margin: -10px 0 15px 0; font-size: 14px; color: #999999; font-style: italic;">
-                        Сообщество: <a href="{% url 'community' post.community.id %}" style="font-style: normal;">{{ post.community.name }}</a>
+                        Community: <a href="{% url 'community' post.community.id %}" style="font-style: normal;">{{ post.community.name }}</a>
                     </p>
                 {% endif %}
 
@@ -73,7 +73,7 @@
                     </div>
 
                     <a href="{% url 'post' post.id %}#comments" style="color: #666; text-decoration: none; font-size: 14px; font-weight: 500;">
-                        Комментарии (<span class="comments-count">{{ post.comments_count }}</span>)
+                        Comments (<span class="comments-count">{{ post.comments_count }}</span>)
                     </a>
                     {% url 'post' post.id as share_path %}{% include 'html/_share_button.html' with path=share_path title=post.title %}
 
@@ -82,7 +82,7 @@
             </article>
         {% empty %}
             <div class="card empty">
-                <p>Постов пока нет.</p>
+                <p>No posts yet.</p>
             </div>
         {% endfor %}
     </div>
@@ -94,7 +94,7 @@
     <div id="community-sentinel" style="height: 50px; margin-top: 20px;"></div>
 
     <div id="community-end-message" style="text-align: center; color: #777; display: none; margin-bottom: 20px;">
-        Постов больше нет
+        No more posts
     </div>
 </div>
 {% endblock %}
@@ -103,7 +103,7 @@
 <script>
     function formatDate(isoString) {
         const date = new Date(isoString);
-        return date.toLocaleString('ru-RU', {
+        return date.toLocaleString('en-US', {
             day: 'numeric', month: 'long', year: 'numeric',
             hour: '2-digit', minute: '2-digit'
         });
@@ -118,12 +118,12 @@
                 <a href="${post.url}" class="post-title-link"></a>
             </h2>
             <p class="post-meta" style="margin-bottom: 15px;">
-                <span class="author-label">Автор:</span>
+                <span class="author-label">Author:</span>
                 <a href="${post.author.url}" class="post-author-link"></a>
             </p>
             ${post.community ? `
                 <p class="post-community" style="margin: -10px 0 15px 0; font-size: 14px; color: #999999; font-style: italic;">
-                    Сообщество: <a href="${post.community.url}" class="post-community-link" style="font-style: normal;"></a>
+                    Community: <a href="${post.community.url}" class="post-community-link" style="font-style: normal;"></a>
                 </p>
             ` : ''}
             <p class="post-text post-text-content"></p>
@@ -138,7 +138,7 @@
                     </button>
                 </div>
                 <a href="${post.url}#comments" style="color: #666; text-decoration: none; font-size: 14px; font-weight: 500;">
-                    Комментарии (<span class="comments-count">${formatNumber(post.comments_count)}</span>)
+                    Comments (<span class="comments-count">${formatNumber(post.comments_count)}</span>)
                 </a>
                 ${shareButtonHtml(post.url)}
                 <small class="post-date" style="margin-left: auto;">${formatDate(post.created_at)}</small>
@@ -179,7 +179,7 @@
 
             try {
                 const response = await fetch(`/api/communities/${communityId}/posts/?cursor=${encodeURIComponent(cursor)}`);
-                if (!response.ok) throw new Error("HTTP ошибка: " + response.status);
+                if (!response.ok) throw new Error("HTTP error: " + response.status);
 
                 const data = await response.json();
 
@@ -198,7 +198,7 @@
                     endMessage.style.display = 'block';
                 }
             } catch (error) {
-                console.error('Ошибка загрузки постов сообщества:', error);
+                console.error('Error loading community posts:', error);
             } finally {
                 loading = false;
                 loader.style.display = 'none';
@@ -219,3 +219,5 @@
     })();
 </script>
 {% endblock %}
+
+

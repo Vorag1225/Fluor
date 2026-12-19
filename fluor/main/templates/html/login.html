@@ -1,11 +1,11 @@
 {% extends "html/main_base.html" %}
 
-{% block title %}Вход{% endblock %}
+{% block title %}Log in{% endblock %}
 {% block body_class %}page-auth{% endblock %}
 
 {% block content %}
 <div class="card auth-card">
-    <h2>Авторизация</h2>
+    <h2>Log in</h2>
 
     <form method="post" class="create-post-form" novalidate>
         {% csrf_token %}
@@ -26,12 +26,13 @@
             </div>
         {% endfor %}
 
-        <button type="submit" class="btn" style="margin-top: 10px;">Войти</button>
+        <button type="submit" class="btn" style="margin-top: 10px;">Log in</button>
     </form>
 
     <p class="auth-link">
-        У вас нет аккаунта?
-        <a href="{% url 'registration' %}?next={{ request.GET.next|default:request.path }}">Зарегистрироваться</a>
+        Don't have an account?
+        <a href="{% url 'registration' %}?next={{ request.GET.next|default:request.path }}">Sign up</a>
     </p>
 </div>
 {% endblock %}
+

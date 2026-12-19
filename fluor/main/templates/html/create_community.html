@@ -1,12 +1,12 @@
 {% extends "html/main_base.html" %}
 
-{% block title %}Создать сообщество – Поток{% endblock %}
+{% block title %}Create community – Fluor{% endblock %}
 {% block body_class %}page-create-post{% endblock %}
 
 {% block content %}
 <div class="post-wrapper">
     <div class="card">
-        <h1 class="feed-title">Создать сообщество</h1>
+        <h1 class="feed-title">Create community</h1>
 
         <form method="post" class="create-post-form" novalidate>
             {% csrf_token %}
@@ -35,8 +35,10 @@
                 {% endif %}
             </div>
 
-            <button type="submit" class="btn">Создать</button>
+            <button type="submit" class="btn">Create</button>
         </form>
     </div>
 </div>
 {% endblock %}
+
+

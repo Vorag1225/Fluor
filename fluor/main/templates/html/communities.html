@@ -1,14 +1,14 @@
 {% extends 'html/main_base.html' %}
 
-{% block title %}Сообщества{% endblock %}
+{% block title %}Communities{% endblock %}
 {% block body_class %}page-communities{% endblock %}
 
 {% block content %}
 <div class="community-wrapper">
     <div class="feed-header">
-        <h1 class="feed-title">Сообщества</h1>
+        <h1 class="feed-title">Communities</h1>
         {% if user.is_authenticated %}
-            <a class="btn btn--small" href="{% url 'create_community' %}">Создать сообщество</a>
+            <a class="btn btn--small" href="{% url 'create_community' %}">Create community</a>
         {% endif %}
     </div>
 
@@ -17,16 +17,18 @@
             <div class="community-card__info">
                 <h2><a href="{% url 'community' community.id %}">{{ community.name }}</a></h2>
                 {% if community.description %}<p>{{ community.description }}</p>{% endif %}
-                <span class="community-meta">Участников: {{ community.members_count }}</span>
+                <span class="community-meta">Members: {{ community.members_count }}</span>
             </div>
             {% if community.id in joined_ids %}
-                <span class="community-meta">Вы участник</span>
+                <span class="community-meta">You are a member</span>
             {% endif %}
         </div>
     {% empty %}
         <div class="card empty">
-            <p>Сообществ пока нет.</p>
+            <p>No communities yet.</p>
         </div>
     {% endfor %}
 </div>
 {% endblock %}
+
+

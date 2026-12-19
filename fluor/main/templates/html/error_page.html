@@ -1,12 +1,12 @@
 {% extends 'html/main_base.html' %}
 
-{% block title %}Ошибка{% endblock %}
+{% block title %}Error{% endblock %}
 
 {% block body_class %}page-error body--center{% endblock %}
 
 {% block content %}
 <div class="card error-card">
-    <h1>Ой...</h1>
+    <h1>Oops...</h1>
 
     {% if message %}
         <div class="error-message">{{ message }}</div>
@@ -16,6 +16,7 @@
         <div class="error-code">{{ error_code }}</div>
     {% endif %}
 
-    <a href="{% url 'main' %}" class="btn">Вернуться в Поток</a>
+    <a href="{% url 'main' %}" class="btn">Back to Fluor</a>
 </div>
 {% endblock %}
+

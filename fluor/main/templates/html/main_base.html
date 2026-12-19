@@ -1,9 +1,9 @@
 {% load nav_tags %}<!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Поток{% endblock %}</title>
+    <title>{% block title %}Fluor{% endblock %}</title>
 
     <style>
         * { box-sizing: border-box; }
@@ -916,7 +916,7 @@
 
     {% if current_page != 'login' and current_page != 'registration' %}
     <button class="mobile-nav-fab" type="button" onclick="toggleMobileNav(event)"
-            aria-label="Открыть навигацию"
+            aria-label="Open navigation"
             aria-expanded="false"
             aria-controls="mobile-nav-menu">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -925,7 +925,7 @@
         </svg>
     </button>
     <nav class="mobile-nav-menu" id="mobile-nav-menu"
-         aria-label="Мобильная навигация">
+         aria-label="Mobile navigation">
         <ul>
             {% navpan request as mobile_panel %}
             {% for item in mobile_panel %}
@@ -952,11 +952,11 @@
     <div id="auth-modal" class="modal-overlay">
         <div class="modal-content">
             <button class="modal-close" onclick="closeModal('auth-modal')">&times;</button>
-            <h3>Требуется вход</h3>
-            <p>Голосовать могут только авторизованные пользователи.</p>
+            <h3>Login required</h3>
+            <p>Only logged-in users can vote.</p>
             <div class="modal-buttons">
-                <a href="{% url 'login' %}?next={{ request.GET.next|default:request.path }}" class="btn">Войти</a>
-                <a href="{% url 'registration' %}?next={{ request.GET.next|default:request.path }}" class="btn" style="background-color: #6c757d;">Регистрация</a>
+                <a href="{% url 'login' %}?next={{ request.GET.next|default:request.path }}" class="btn">Log in</a>
+                <a href="{% url 'registration' %}?next={{ request.GET.next|default:request.path }}" class="btn" style="background-color: #6c757d;">Sign up</a>
             </div>
         </div>
     </div>
@@ -964,36 +964,36 @@
     <div id="error-modal" class="modal-overlay">
         <div class="modal-content">
             <button class="modal-close" onclick="closeModal('error-modal')">&times;</button>
-            <h3 style="color: #e74c3c;">Ошибка</h3>
-            <p id="error-message-text">Что-то пошло не так...</p>
-            <button class="btn" onclick="closeModal('error-modal')" style="width: 100px; margin: 0 auto;">ОК</button>
+            <h3 style="color: #e74c3c;">Error</h3>
+            <p id="error-message-text">Something went wrong...</p>
+            <button class="btn" onclick="closeModal('error-modal')" style="width: 100px; margin: 0 auto;">OK</button>
         </div>
     </div>
 
     <div id="vote-confirm-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="vote-confirm-title" aria-describedby="vote-confirm-text">
         <div class="modal-content">
-            <button type="button" class="modal-close" id="vote-confirm-close" aria-label="Закрыть">&times;</button>
-            <h3 id="vote-confirm-title">Подтвердите действие</h3>
-            <p id="vote-confirm-text">Вы действительно хотите изменить голос?</p>
+            <button type="button" class="modal-close" id="vote-confirm-close" aria-label="Close">&times;</button>
+            <h3 id="vote-confirm-title">Confirm action</h3>
+            <p id="vote-confirm-text">Do you really want to change your vote?</p>
             <div class="modal-buttons">
-                <button type="button" class="btn" id="vote-confirm-cancel" style="background-color: #6c757d;">Отмена</button>
-                <button type="button" class="btn" id="vote-confirm-accept">Подтвердить</button>
+                <button type="button" class="btn" id="vote-confirm-cancel" style="background-color: #6c757d;">Cancel</button>
+                <button type="button" class="btn" id="vote-confirm-accept">Confirm</button>
             </div>
         </div>
     </div>
 
     <div id="share-backdrop" class="share-backdrop"></div>
-    <div id="share-menu" class="share-menu" role="menu" aria-label="Поделиться" aria-hidden="true">
-        <div class="share-menu__title">Поделиться</div>
+    <div id="share-menu" class="share-menu" role="menu" aria-label="Share" aria-hidden="true">
+        <div class="share-menu__title">Share</div>
         <button type="button" class="share-menu__item" role="menuitem" data-share-action="copy">
             <span class="share-menu__icon share-menu__icon--copy" aria-hidden="true">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
             </span>
-            Скопировать ссылку
+            Copy link
         </button>
         <button type="button" class="share-menu__item" role="menuitem" data-share-action="native" hidden>
             <span class="share-menu__icon" aria-hidden="true">&middot;&middot;&middot;</span>
-            Другие приложения…
+            Other apps…
         </button>
         <div class="share-menu__sep"></div>
         <button type="button" class="share-menu__item" role="menuitem" data-share-target="telegram"><span class="share-menu__icon share-menu__icon--telegram" aria-hidden="true">TG</span>Telegram</button>
@@ -1028,11 +1028,11 @@
             let result = absNum;
 
             if (absNum >= 1000000000) {
-                result = (Math.floor(absNum / 100000000) / 10).toString().replace('.', ',') + ' млрд.';
+                result = (Math.floor(absNum / 100000000) / 10).toString() + 'B';
             } else if (absNum >= 1000000) {
-                result = (Math.floor(absNum / 100000) / 10).toString().replace('.', ',') + ' млн.';
+                result = (Math.floor(absNum / 100000) / 10).toString() + 'M';
             } else if (absNum >= 1000) {
-                result = (Math.floor(absNum / 100) / 10).toString().replace('.', ',') + ' тыс.';
+                result = (Math.floor(absNum / 100) / 10).toString() + 'K';
             } else {
                 result = absNum;
             }
@@ -1070,16 +1070,16 @@
                 : (pill.querySelector('.vote-down.active') ? -1 : 0);
 
             const isPost = pill.hasAttribute('data-post-id');
-            const targetText = isPost ? 'эту публикацию' : 'этот комментарий';
+            const targetText = isPost ? 'this post' : 'this comment';
 
             if (currentVote === selectedValue) {
-                voteConfirmText.textContent = `Удалить ваш голос за ${targetText}?`;
+                voteConfirmText.textContent = `Remove your vote for ${targetText}?`;
             } else if (currentVote !== 0) {
-                voteConfirmText.textContent = 'Изменить ваш голос на противоположный?';
+                voteConfirmText.textContent = 'Change your vote to the opposite?';
             } else {
                 voteConfirmText.textContent = selectedValue === 1
-                    ? `Добавить положительный голос за ${targetText}?`
-                    : `Добавить отрицательный голос за ${targetText}?`;
+                    ? `Add an upvote for ${targetText}?`
+                    : `Add a downvote for ${targetText}?`;
             }
 
             pendingVoteButton = button;
@@ -1108,7 +1108,7 @@
                 const data = await response.json();
 
                 if (!response.ok) {
-                    document.getElementById('error-message-text').innerText = data.error || 'Неизвестная ошибка';
+                    document.getElementById('error-message-text').innerText = data.error || 'Unknown error';
                     showModal('error-modal');
                     return;
                 }
@@ -1126,7 +1126,7 @@
                     downBtn.classList.add('active');
                 }
             } catch (err) {
-                document.getElementById('error-message-text').innerText = 'Ошибка сети. Проверьте подключение.';
+                document.getElementById('error-message-text').innerText = 'Network error. Please check your connection.';
                 showModal('error-modal');
             } finally {
                 votePill.classList.remove('loading');
@@ -1155,7 +1155,7 @@
                 const data = await response.json();
 
                 if (!response.ok || data.error) {
-                    document.getElementById('error-message-text').innerText = data.error || 'Ошибка при голосовании';
+                    document.getElementById('error-message-text').innerText = data.error || 'Error while voting';
                     showModal('error-modal');
                     return;
                 }
@@ -1169,7 +1169,7 @@
                 if (data.value === 1) upBtn.classList.add('active');
                 if (data.value === -1) downBtn.classList.add('active');
             } catch (error) {
-                document.getElementById('error-message-text').innerText = 'Ошибка сети. Проверьте подключение.';
+                document.getElementById('error-message-text').innerText = 'Network error. Please check your connection.';
                 showModal('error-modal');
             } finally {
                 votePill.classList.remove('loading');
@@ -1248,7 +1248,7 @@
             button.setAttribute('aria-expanded', opened ? 'true' : 'false');
             button.setAttribute(
                 'aria-label',
-                opened ? 'Закрыть навигацию' : 'Открыть навигацию'
+                opened ? 'Close navigation' : 'Open navigation'
             );
         }
 
@@ -1260,7 +1260,7 @@
             if (!menu.contains(event.target) && !button.contains(event.target)) {
                 menu.classList.remove('is-open');
                 button.setAttribute('aria-expanded', 'false');
-                button.setAttribute('aria-label', 'Открыть навигацию');
+                button.setAttribute('aria-label', 'Open navigation');
             }
         });
 
@@ -1271,7 +1271,7 @@
                 if (menu) menu.classList.remove('is-open');
                 if (button) {
                     button.setAttribute('aria-expanded', 'false');
-                    button.setAttribute('aria-label', 'Открыть навигацию');
+                    button.setAttribute('aria-label', 'Open navigation');
                 }
             }
         });
@@ -1281,9 +1281,9 @@
         /* ===== «Поделиться» ===== */
         // HTML кнопки для постов, которые рисуются на лету из JSON (лента, профиль, сообщество)
         function shareButtonHtml(path) {
-            return `<button type="button" class="share-btn" data-share-path="${path}" aria-haspopup="dialog" aria-label="Поделиться">
+            return `<button type="button" class="share-btn" data-share-path="${path}" aria-haspopup="dialog" aria-label="Share">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
-                <span>Поделиться</span>
+                <span>Share</span>
             </button>`;
         }
 
@@ -1402,7 +1402,7 @@
                 if (item.dataset.shareAction === 'copy') {
                     closeMenu(true);
                     const ok = await copyText(url);
-                    showToast(ok ? 'Ссылка скопирована' : 'Не удалось скопировать ссылку');
+                    showToast(ok ? 'Link copied' : 'Could not copy the link');
                 } else if (item.dataset.shareAction === 'native') {
                     closeMenu(true);
                     try { await navigator.share({ title, text: title, url }); } catch (err) { /* пользователь закрыл окно */ }
@@ -1435,3 +1435,5 @@
     {% block extra_js %}{% endblock %}
 </body>
 </html>
+
+

@@ -3,7 +3,7 @@
     <p class="post-meta" style="margin-bottom: 10px;">
         <b><a class="author-with-avatar" href="{% url 'profile' comment.author.id %}">
             {% if comment.author.profile.icon %}
-                <img class="author-avatar" src="{{ comment.author.profile.icon.url }}" alt="Аватар {{ comment.author.first_name }}">
+                <img class="author-avatar" src="{{ comment.author.profile.icon.url }}" alt="Avatar of {{ comment.author.first_name }}">
             {% else %}
                 <span class="author-avatar">{{ comment.author.first_name|first|upper }}</span>
             {% endif %}
@@ -11,7 +11,7 @@
         </a></b>
 
         {% if comment.author.id == post.author.id %}
-            <span class="author-badge">Автор</span>
+            <span class="author-badge">Author</span>
         {% endif %}
 
         <small class="post-date" style="border: none; padding: 0;">{{ comment.created_at }}</small>
@@ -29,8 +29,10 @@
             </button>
         </div>
 
-        {% with share_title="Комментарий "|add:comment.author.first_name|add:" к посту «"|add:post.title|add:"»" %}
+        {% with share_title="Comment by "|add:comment.author.first_name|add:" on the post “"|add:post.title|add:"”" %}
             {% include 'html/_share_button.html' with path=comment.get_absolute_url title=share_title %}
         {% endwith %}
     </div>
 </div>
+
+

@@ -21,7 +21,7 @@ class ProfileForm(forms.ModelForm):
 
         widgets = {
             'description': forms.Textarea(attrs={
-                'placeholder': 'Расскажите о себе...',
+                'placeholder': 'Tell us about yourself...',
                 'rows': 4,
             }),
             'icon': forms.ClearableFileInput(attrs={
@@ -30,8 +30,8 @@ class ProfileForm(forms.ModelForm):
         }
 
         labels = {
-            'description': 'О себе',
-            'icon': 'Аватар',
+            'description': 'About me',
+            'icon': 'Avatar',
         }
 
     def clean_icon(self):
@@ -40,52 +40,52 @@ class ProfileForm(forms.ModelForm):
             return icon
         if icon.size > MAX_AVATAR_SIZE:
             raise ValidationError(
-                f'Размер аватара не должен превышать {MAX_AVATAR_SIZE // 1024 // 1024} МБ.'
+                f'Avatar size must not exceed {MAX_AVATAR_SIZE // 1024 // 1024} MB.'
             )
         extension = Path(icon.name).suffix.lower()
         if extension not in ALLOWED_EXTENSIONS:
             raise ValidationError(
-                'Разрешены только JPG, JPEG, PNG и WEBP.'
+                'Only JPG, JPEG, PNG and WEBP are allowed.'
             )
         image = icon.image
         if image.format not in ALLOWED_FORMATS:
             raise ValidationError(
-                'Недопустимый формат изображения.'
+                'Invalid image format.'
             )
         if (image.width > MAX_AVATAR_DIMENSION or image.height > MAX_AVATAR_DIMENSION):
             raise ValidationError(
-                f'Разрешение аватара не должно превышать {MAX_AVATAR_DIMENSION} × {MAX_AVATAR_DIMENSION} пикселей.'
+                f'Avatar resolution must not exceed {MAX_AVATAR_DIMENSION} × {MAX_AVATAR_DIMENSION} pixels.'
             )
         if (image.width < MIN_AVATAR_DIMENSION or image.height < MIN_AVATAR_DIMENSION):
             raise ValidationError(
-                f'Разрешение аватара не должно быть меньше {MIN_AVATAR_DIMENSION} × {MIN_AVATAR_DIMENSION} пикселей.'
+                f'Avatar resolution must not be smaller than {MIN_AVATAR_DIMENSION} × {MIN_AVATAR_DIMENSION} pixels.'
             )
 
         return icon
 
 class RegistrationForm(UserCreationForm):
-    username = forms.CharField(label='Логин', widget=forms.TextInput(attrs={'class': 'form-input'}))
-    first_name = forms.CharField(label='Отображаемое имя', widget=forms.TextInput(attrs={'class': 'form-input'}))
-    password1 = forms.CharField(label='Пароль', widget=forms.PasswordInput(attrs={'class': 'form-input'}))
-    password2 = forms.CharField(label='Повтор пароля', widget=forms.PasswordInput(attrs={'class': 'form-input'}))
+    username = forms.CharField(label='Username', widget=forms.TextInput(attrs={'class': 'form-input'}))
+    first_name = forms.CharField(label='Display name', widget=forms.TextInput(attrs={'class': 'form-input'}))
+    password1 = forms.CharField(label='Password', widget=forms.PasswordInput(attrs={'class': 'form-input'}))
+    password2 = forms.CharField(label='Confirm password', widget=forms.PasswordInput(attrs={'class': 'form-input'}))
     class Meta:
         model = User
         fields = ('username','first_name', 'password1', 'password2')
 
 class LoginForm(AuthenticationForm):
-    username = forms.CharField(label='Логин', widget=forms.TextInput(attrs={'class': 'form-input'}))
-    password = forms.CharField(label='Пароль', widget=forms.PasswordInput(attrs={'class': 'form-input'}))
+    username = forms.CharField(label='Username', widget=forms.TextInput(attrs={'class': 'form-input'}))
+    password = forms.CharField(label='Password', widget=forms.PasswordInput(attrs={'class': 'form-input'}))
 
 
 class PostForm(forms.ModelForm):
-    title = forms.CharField(label='Заголовок', max_length=200)
-    text = forms.CharField(label='Текст', widget=forms.Textarea)
+    title = forms.CharField(label='Title', max_length=200)
+    text = forms.CharField(label='Text', widget=forms.Textarea)
     # Привязка к сообществу необязательна: пустой выбор = пост без сообщества
     community = forms.ModelChoiceField(
-        label='Сообщество',
+        label='Community',
         queryset=Community.objects.none(),
         required=False,
-        empty_label='Без сообщества',
+        empty_label='No community',
     )
 
     class Meta:
@@ -100,9 +100,9 @@ class PostForm(forms.ModelForm):
 
 
 class CommunityForm(forms.ModelForm):
-    name = forms.CharField(label='Название', max_length=50)
+    name = forms.CharField(label='Name', max_length=50)
     description = forms.CharField(
-        label='Описание',
+        label='Description',
         max_length=300,
         required=False,
         widget=forms.Textarea(attrs={'rows': 3}),
@@ -116,14 +116,16 @@ class CommunityForm(forms.ModelForm):
         name = self.cleaned_data['name'].strip()
         # unique=True у модели чувствителен к регистру, поэтому проверяем без учёта регистра
         if Community.objects.filter(name__iexact=name).exists():
-            raise forms.ValidationError('Сообщество с таким названием уже существует')
+            raise forms.ValidationError('A community with this name already exists')
         return name
 
 
 class CommentForm(forms.ModelForm):
-    text = forms.CharField(label='Комментарий', widget=forms.Textarea)
+    text = forms.CharField(label='Comment', widget=forms.Textarea)
 
     class Meta:
         model = Comment
         fields = ('text',)
+
+
 

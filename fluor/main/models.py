@@ -82,7 +82,7 @@ class CommunityMember(models.Model):
         ]
 
     def __str__(self):
-        return f'{self.user} в {self.community}'
+        return f'{self.user} in {self.community}'
 
 
 class Post(models.Model):
@@ -206,3 +206,5 @@ class VoteComment(models.Model):
                 name="comment_vote_value_must_be_valid",
             )
         ]
+
+
